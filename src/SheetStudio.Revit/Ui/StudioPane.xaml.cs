@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using Autodesk.Revit.UI;
 using SheetStudio.Core.ViewModels;
 
@@ -22,8 +23,9 @@ public partial class StudioPane : UserControl, IDockablePaneProvider
         vm.CreateRequested += create => new CreateSheetWindow(create) { Owner = Window.GetWindow(this) }.ShowDialog();
         vm.BatchRequested += batch => new BatchWindow(batch) { Owner = Window.GetWindow(this) }.ShowDialog();
         InspectorHost.Content = new InspectorPanel { DataContext = vm.Inspector };
-        vm.PreferencesRequested += prefs => new PreferencesWindow(prefs) { Owner = Window.GetWindow(this) }.ShowDialog();
+        vm.PreferencesRequested += prefs => new PreferencesWindow(prefs, vm.SetUpPages) { Owner = Window.GetWindow(this) }.ShowDialog();
         vm.Inspector.EditNumberRequested += picker => new EditNumberWindow(picker, vm.Inspector) { Owner = Window.GetWindow(this) }.ShowDialog();
+        vm.PageSetupDone += file => new PageSetupWindow(file) { Owner = Window.GetWindow(this) }.ShowDialog();
         SizeChanged += (_, e) => { if (e.WidthChanged) ApplyLayout(e.NewSize.Width); };
         vm.IsPaneVisible = IsVisible; // the pane starts hidden; IsVisibleChanged does not fire for that initial state
         IsVisibleChanged += async (_, e) =>
@@ -76,6 +78,14 @@ public partial class StudioPane : UserControl, IDockablePaneProvider
     {
         Grid.SetRow(e, row);
         Grid.SetColumn(e, col);
+    }
+
+    // Enter must not open a sheet and Escape must not clear the selection while typing here.
+    private void OnSearchKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Enter or Key.Escape or Key.Delete)) return;
+        e.Handled = true;
+        if (e.Key == Key.Escape) ViewModel.Layers.Filter = "";
     }
 
     private void OnPreview(object sender, RoutedEventArgs e) =>

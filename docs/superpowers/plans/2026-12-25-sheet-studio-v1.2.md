@@ -25,20 +25,20 @@
 ### Task 1: Staged work is never lost (Core)
 **Files:** `ChangeSet.cs`, `StudioViewModel.cs`, `BatchViewModel.cs`, `LayersViewModel.cs`, `CreateSheetViewModel.cs`, `ApplyExecutor.cs`; test `StagedWorkTests.cs`
 **Produces:** `ChangeSet WithoutNoOps(IReadOnlyList<SheetSnapshot>)`, `ReloadReason.Segarkan`, `ApplyReport.Aborted`, `CreateSheetViewModel.CreateFailed`
-- [ ] Failing tests for each proven bug, implement, run, commit
+- [x] Failing tests for each proven bug, implement, run, commit
 
 ### Task 2: Page numbers (Core)
 **Files:** create `Pages/PageNumbers.cs`; modify `Prefs.cs`, `SheetSnapshot.cs`, `IStudioGateway.cs`, `StudioViewModel.cs`; test `PageNumbersTests.cs`
 **Produces:** `PageFormat { Garis, Dari, Of }`, `PageNumbers.Compute/Format`, `SheetSnapshot.PageText`, `StudioSnapshot.PagesReady`, `ApplyPlan.Pages`, `IStudioGateway.SetUpPagesAsync/WritePagesAsync`, `StudioViewModel.PageStatus/PageUpdates/SetUpPages`
-- [ ] Failing tests, implement, run, commit
+- [x] Failing tests, implement, run, commit
 
 ### Task 3: Page numbers (Revit)
 **Files:** `ProjectParams.cs`, `SnapshotReader.cs`, `ApplyExecutor.cs`, create `PageWriter.cs`; test `PageTests.cs`
-- [ ] Bind, read, write, borrowed and pre-loaded parameter cases; run in Revit; commit
+- [x] Bind, read, write, borrowed and pre-loaded parameter cases; run in Revit; commit
 
 ### Task 4: Edit panel, preview, counter (WPF)
 **Files:** `InspectorViewModel.cs`, create `Changes/PlanPreview.cs`, `InspectorPanel.xaml(.cs)`, `StudioPane.xaml(.cs)`, `PreviewWindow.xaml(.cs)`, `PreferencesWindow.xaml`, create `PageSetupWindow.xaml(.cs)`, `Theme/*.xaml`
-- [ ] Core tests for old values and preview lines, build, UI smoke tests, screenshots light and dark, commit
+- [x] Core tests for old values and preview lines, build, UI smoke tests, screenshots light and dark, commit
 
 ### Task 5: Docs and version
-- [ ] README, PANDUAN, version 1.2.0, full test run, commit
+- [x] README, PANDUAN, version 1.2.0, full test run, commit

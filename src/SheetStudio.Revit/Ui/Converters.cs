@@ -98,10 +98,14 @@ internal static class Theme
         var dark = false;
         try { dark = UIThemeManager.CurrentTheme == UITheme.Dark; }
         catch (Exception ex) when (ex is InvalidOperationException or NullReferenceException or Autodesk.Revit.Exceptions.ApplicationException) { }
-        var uri = new Uri($"pack://application:,,,/SheetStudio.Revit;component/Ui/Theme/{(dark ? "Dark" : "Light")}.xaml");
+        Apply(root, dark);
+    }
+
+    public static void Apply(FrameworkElement root, bool dark)
+    {
         var dicts = root.Resources.MergedDictionaries;
-        var old = dicts.FirstOrDefault(d => d.Source?.OriginalString.Contains("/Ui/Theme/") == true);
-        if (old is not null) dicts.Remove(old);
-        dicts.Add(new ResourceDictionary { Source = uri });
+        foreach (var old in dicts.Where(d => d.Source?.OriginalString.Contains("/Ui/Theme/") == true).ToList()) dicts.Remove(old);
+        foreach (var name in new[] { dark ? "Dark" : "Light", "Controls" })
+            dicts.Add(new ResourceDictionary { Source = new Uri($"pack://application:,,,/SheetStudio.Revit;component/Ui/Theme/{name}.xaml") });
     }
 }

@@ -140,6 +140,17 @@ public sealed class LayersViewModel : ObservableObject
     public void CtrlShiftClick(string key) => Selection.CtrlShiftClick(key, VisibleRows());
     public void SelectAll() => Selection.SelectAll(VisibleRows());
 
+    /// <summary>Arrow keys: selects the visible row above or below the last selected one.</summary>
+    public void SelectNeighbour(int delta)
+    {
+        if (Rows.Count == 0) return;
+        var last = Selection.Selected.Count > 0 ? Selection.Selected[^1] : null;
+        var i = Rows.ToList().FindIndex(r => r.Key == last);
+        var next = i < 0 ? (delta > 0 ? 0 : Rows.Count - 1) : Math.Clamp(i + delta, 0, Rows.Count - 1);
+        Selection.Click(Rows[next].Key);
+        ScrollIntoViewRequested?.Invoke(Rows[next].Key);
+    }
+
     public IReadOnlyList<string> SelectedSheetIds() => Selection.SelectedSheetIds(_allRows);
 
     /// <summary>Can the dragged keys land at target/pos? Reason explains a refusal (shown as tooltip).</summary>

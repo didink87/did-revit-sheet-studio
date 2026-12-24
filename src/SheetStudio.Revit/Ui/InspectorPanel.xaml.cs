@@ -6,7 +6,7 @@ using SheetStudio.Core.ViewModels;
 
 namespace SheetStudio.Revit.Ui;
 
-/// <summary>Edits the selected sheet(s). All edits are staged; the pane's TERAPKAN writes them.</summary>
+/// <summary>Edits the selected sheet(s). All edits are staged; the pane's APPLY writes them.</summary>
 public partial class InspectorPanel : UserControl
 {
     public static readonly IValueConverter NotVis = new BoolToVisibility { Invert = true };
@@ -19,29 +19,17 @@ public partial class InspectorPanel : UserControl
 
     private InspectorViewModel? Vm => DataContext as InspectorViewModel;
 
-    private void OnTypeSlider(object sender, RoutedPropertyChangedEventArgs<double> e)
+    /// <summary>Keys meant for a field must not reach the pane shortcuts (Enter opens the sheet, Delete marks it).</summary>
+    private void OnPanelKey(object sender, KeyEventArgs e)
     {
-        // Only user gestures change the type; binding refreshes also raise ValueChanged.
-        if (Vm is null || !(TypeSlider.IsMouseCaptureWithin || TypeSlider.IsKeyboardFocusWithin)) return;
-        Vm.SheetType = (int)Math.Round(e.NewValue);
+        if (e.Key is not (Key.Enter or Key.Escape or Key.Delete)) return;
+        e.Handled = true;
+        if (e.Key == Key.Escape) Vm?.RevertDrafts();
+        else if (e.Key == Key.Enter && (ReferenceEquals(e.OriginalSource, PrefixBox) || ReferenceEquals(e.OriginalSource, SuffixBox))) Vm?.ApplyPrefixSuffix.Execute(null);
+        else if (e.Key == Key.Enter) Vm?.CommitDrafts();
     }
 
-    private void OnTitleKey(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter) { Vm?.ApplyTitle.Execute(null); e.Handled = true; }
-        else if (e.Key == Key.Escape) e.Handled = true;
-    }
-
-    private void OnParamKey(object sender, KeyEventArgs e)
-    {
-        if (e.Key is Key.Enter or Key.Escape) e.Handled = true;
-        if (e.Key == Key.Enter && (sender as FrameworkElement)?.DataContext is ParamField f) Vm?.ApplyParam.Execute(f);
-    }
-
-    private void OnParamLostFocus(object sender, KeyboardFocusChangedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.DataContext is ParamField f && !(f.IsMixed && f.Value.Length == 0)) Vm?.ApplyParam.Execute(f);
-    }
+    private void OnFieldLostFocus(object sender, KeyboardFocusChangedEventArgs e) => Vm?.CommitDrafts();
 
     private void OnDuplicateMenu(object sender, RoutedEventArgs e)
     {

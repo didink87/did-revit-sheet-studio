@@ -39,6 +39,7 @@ public partial class LayersPanel : UserControl
     private void OnVmChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(StudioViewModel.Snapshot)) ScheduleThumbnails();
+        if (e.PropertyName == nameof(StudioViewModel.Profile)) BuildMoveTypeMenu();
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -96,6 +97,13 @@ public partial class LayersPanel : UserControl
         else if (mods.HasFlag(ModifierKeys.Shift)) Layers.ShiftClick(row.Key);
         else if (row.IsSelected && Layers.Selection.Selected.Count > 1) _deferredClick = true; // may start a multi-row drag
         else Layers.Click(row.Key);
+        e.Handled = true;
+    }
+
+    private void OnListKey(object sender, KeyEventArgs e)
+    {
+        if (e.OriginalSource is TextBox || Keyboard.Modifiers != ModifierKeys.None || e.Key is not (Key.Up or Key.Down)) return;
+        Layers?.SelectNeighbour(e.Key == Key.Down ? +1 : -1);
         e.Handled = true;
     }
 

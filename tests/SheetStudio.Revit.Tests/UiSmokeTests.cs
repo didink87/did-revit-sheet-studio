@@ -23,14 +23,20 @@ public class UiSmokeTests
         private static SheetSnapshot Snap(string id, string n, string t, string k) =>
             new(id, n, t, k, "", true, true, null, n + "|" + t, new Dictionary<string, string> { ["Drawn By"] = "" }, "PUPR_KOP_A3");
 
+        public bool PagesReady { get; set; }
         public event Action? ModelChanged { add { } remove { } }
         public Task<StudioSnapshot> LoadAsync() => Task.FromResult(new StudioSnapshot("doc1", Sheets, ProjectState.Empty,
-            Prefs.Default with { KonfirmasiTerapkan = false, Thumbnail = false }, [("Lantai 1", 0)], ["PUPR_KOP_A3"], []));
+            Prefs.Default with { KonfirmasiTerapkan = false, Thumbnail = false }, [("Lantai 1", 0)], ["PUPR_KOP_A3"], []) { PagesReady = PagesReady });
         public Task<ApplyReport> ApplyAsync(ApplyPlan plan) => Task.FromResult(new ApplyReport(0, []));
         public Task<CreateReport> CreateAsync(IReadOnlyList<CreateRequest> reqs, IProgress<(int Done, int Total, string Title)> progress, CancellationToken ct) =>
             Task.FromResult(new CreateReport([], false));
         public Task<CreateReport> DuplicateAsync(IReadOnlyList<string> ids, DuplicateMode mode) => Task.FromResult(new CreateReport([], false));
-        public Task OpenSheetAsync(string uniqueId) => Task.CompletedTask;
+        public List<string> Opened { get; } = [];
+        public Task OpenSheetAsync(string uniqueId)
+        {
+            Opened.Add(uniqueId);
+            return Task.CompletedTask;
+        }
         public Task<byte[]?> ThumbnailAsync(string uniqueId) => Task.FromResult<byte[]?>(null);
         public Task WritePagesAsync(string documentKey, IReadOnlyDictionary<string, string> pages) => Task.CompletedTask;
         public Task<string> SetUpPagesAsync() => Task.FromResult("params.txt");
@@ -60,7 +66,7 @@ public class UiSmokeTests
         vm.Layers.Drop(["L2"], "L1", DropPosition.Sebelum);
         var window = new PreviewWindow(vm, vm.BuildPlan(), confirm: true);
         Assert.That(window.Rows.Count, Is.EqualTo(2));
-        Assert.That(window.Rows.Select(r => r.Lama), Is.EquivalentTo(new[] { "A-110", "A-111" }));
+        Assert.That(window.Rows.Select(r => r.Sheet), Is.EquivalentTo(new[] { "A-110", "A-111" }));
         window.Close();
     }
 

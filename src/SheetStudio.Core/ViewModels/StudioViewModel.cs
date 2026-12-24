@@ -33,7 +33,7 @@ public sealed class StudioViewModel : ObservableObject
         Undo = new RelayCommand(() => Restore(_undo.Undo()), () => _undo.CanUndo);
         Redo = new RelayCommand(() => Restore(_undo.Redo()), () => _undo.CanRedo);
         Apply = new AsyncRelayCommand(() => ApplyAsync(), () => PendingCount > 0 && !_busy && !HasBlockingErrors, ReportError);
-        SetUpPages = new AsyncRelayCommand(SetUpPagesAsync, () => !Snapshot.PagesReady && Snapshot.DocumentKey.Length > 0, ReportError);
+        SetUpPages = new AsyncRelayCommand(SetUpPagesAsync, () => Snapshot.DocumentKey.Length > 0, ReportError);
         Discard = new RelayCommand(DiscardAll, () => !Current.IsEmpty);
         Refresh = new AsyncRelayCommand(SafeLoadAsync, null, ReportError);
         NewSheet = new RelayCommand(() => CreateRequested?.Invoke(NewCreateSheet()));
@@ -106,6 +106,10 @@ public sealed class StudioViewModel : ObservableObject
         }
     }
 
+    /// <summary>Set only while page texts in the title blocks are out of date.</summary>
+    public string? PageNote => PageUpdates.Count == 0 ? null
+        : $"Title block page numbers are out of date on {PageUpdates.Count} sheet{(PageUpdates.Count == 1 ? "" : "s")}. APPLY updates them.";
+
     internal void RaisePageStatus() => Raise(nameof(PageStatus));
 
     private bool IsDeleted(string id) => Current.Changes.TryGetValue(id, out var c) && c.Delete;
@@ -128,7 +132,7 @@ public sealed class StudioViewModel : ObservableObject
     {
         var file = await _gateway.SetUpPagesAsync();
         await ReloadAsync(ReloadReason.Segarkan);
-        Status = "Page numbers are ready; press APPLY to write them";
+        Status = PageUpdates.Count > 0 ? "Page numbers are ready; press APPLY to write them" : "Page numbers are up to date";
         PageSetupDone?.Invoke(file);
     }
     public string PendingText => PendingCount == 1 ? "1 pending change" : $"{PendingCount} pending changes";
@@ -387,7 +391,7 @@ public sealed class StudioViewModel : ObservableObject
             {
                 _otherDocumentActive = true;
                 // Keep the staged work for its own document; Apply is refused elsewhere (Revit-side document check).
-                Status = $"{pending.PendingCount} pending change{(pending.PendingCount == 1 ? " belongs" : "s belong")} to another document — return to that document to apply, or Discard";
+                Status = $"{pending.PendingCount} pending change{(pending.PendingCount == 1 ? " belongs" : "s belong")} to another document; return to that document to apply, or Discard";
                 return;
             }
             ApplyFresh(fresh);
@@ -489,7 +493,7 @@ public sealed class StudioViewModel : ObservableObject
         ComputePages();
         Layers.Rebuild();
         Inspector.Refresh();
-        Raise(nameof(PageStatus), nameof(PageUpdates), nameof(PagesReady), nameof(PendingCount), nameof(PendingText), nameof(Current), nameof(Outcome), nameof(HasBlockingErrors));
+        Raise(nameof(PageStatus), nameof(PageNote), nameof(PageUpdates), nameof(PagesReady), nameof(PendingCount), nameof(PendingText), nameof(Current), nameof(Outcome), nameof(HasBlockingErrors));
         foreach (var c in new[] { Undo, Redo, Discard }.OfType<RelayCommand>()) c.RaiseCanExecuteChanged();
         foreach (var c in new[] { Apply, SetUpPages }.OfType<AsyncRelayCommand>()) c.RaiseCanExecuteChanged();
     }

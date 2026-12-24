@@ -302,7 +302,7 @@ public class StudioViewModelTests
         batch.Preview();
         await batch.RunAsync();
         Assert.True(batch.IsDone);
-        Assert.StartsWith("✓ Done", batch.CloseLabel);
+        Assert.StartsWith("Done, back to Revit", batch.CloseLabel);
     }
 
     [Fact]

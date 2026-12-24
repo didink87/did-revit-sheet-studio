@@ -19,6 +19,7 @@
             <Setter Property="Height" Value="58"/>
             <Setter Property="Margin" Value="0,0,6,6"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource SS.Focus}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
@@ -50,6 +51,7 @@
             <Setter Property="FontFamily" Value="Consolas"/>
             <Setter Property="FontSize" Value="10"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource SS.Focus}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -63,14 +65,14 @@
                             </DataTrigger>
                             <DataTrigger Binding="{Binding State}" Value="Terkunci">
                                 <Setter TargetName="B" Property="Background" Value="{DynamicResource SS.Warn}"/>
-                                <Setter TargetName="T" Property="Foreground" Value="White"/>
+                                <Setter TargetName="T" Property="Foreground" Value="{DynamicResource SS.AccentFg}"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding State}" Value="DiluarRentang">
                                 <Setter TargetName="B" Property="Opacity" Value="0.35"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding State}" Value="Dipilih">
                                 <Setter TargetName="B" Property="Background" Value="{DynamicResource SS.Accent}"/>
-                                <Setter TargetName="T" Property="Foreground" Value="White"/>
+                                <Setter TargetName="T" Property="Foreground" Value="{DynamicResource SS.AccentFg}"/>
                                 <Setter TargetName="T" Property="FontWeight" Value="Bold"/>
                             </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -99,7 +101,7 @@
                                  Checked="OnDisciplineChecked">
                         <RadioButton.ToolTip>
                             <TextBlock MaxWidth="320" TextWrapping="Wrap">
-                                <Run Text="{Binding Code}" FontWeight="Bold"/> — <Run Text="{Binding NamaEn}"/>
+                                <Run Text="{Binding Code}" FontWeight="Bold"/>: <Run Text="{Binding NamaEn}"/>
                                 <LineBreak/><Run Text="{Binding Keterangan}"/>
                             </TextBlock>
                         </RadioButton.ToolTip>
@@ -115,7 +117,7 @@
                     <DataTemplate>
                         <StackPanel>
                             <TextBlock Text="{Binding Nama}" FontWeight="SemiBold"/>
-                            <TextBlock Text="{Binding Keterangan}" FontSize="10" Foreground="{DynamicResource SS.FgMuted}"/>
+                            <TextBlock Text="{Binding Keterangan}" FontSize="10" Foreground="#4B5563"/>
                         </StackPanel>
                     </DataTemplate>
                 </ComboBox.ItemTemplate>

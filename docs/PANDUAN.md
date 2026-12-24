@@ -5,7 +5,7 @@ A Revit 2026 add-in to create, number, and reorder sheets quickly, using the UDS
 ## Basic principles
 
 1. **Sheets appear as a list of layers** (like layers in Photoshop). The order in the panel = the order of the sheet numbers.
-2. **Changes are staged first and do not touch the model yet.** A `● N pending changes` marker appears at the bottom.
+2. **Changes are staged first and do not touch the model yet.** An `N pending changes` marker appears at the bottom.
 3. **APPLY** writes all changes to Revit at once, as **one Undo step**. **Discard** cancels everything.
 4. **Numbers follow the rules.** Discipline + type + sequence, e.g. `A-110` = Architectural, type 1 (plans), sequence 10.
 
@@ -37,18 +37,33 @@ A Revit 2026 add-in to create, number, and reorder sheets quickly, using the UDS
    - yellow = duplicate
    - red = error
 3. Press **RUN**. **Stop** cancels midway, and the model returns to how it was.
-4. When it finishes, the button becomes **✓ Done — back to Revit**.
+4. When it finishes, the button becomes **Done, back to Revit**.
 
 ## Managing existing sheets
 
 - **Reorder:** drag a layer, or `Ctrl+]` / `Ctrl+[` (up/down), `Ctrl+Shift+]` / `[` (to top/bottom).
 - **Multi-select:** `Ctrl` / `Shift` + click, or `Ctrl+A`. `Esc` clears the selection.
 - **Rename:** `F2`. **Open the sheet in Revit:** `Enter`.
-- **Duplicate:** `Ctrl+D` (sheet only), or the **Duplicate ▾** menu in the Inspector.
+- **Duplicate:** `Ctrl+D` (sheet only), or the **Duplicate ▾** menu in the edit panel.
 - **Delete:** `Delete` or **Mark for deletion**. It is only deleted after APPLY.
-- The **Inspector** (right or bottom) edits the selected sheets: number, title, title block, title-block parameters, and show in sheet list.
+- The **Edit** panel (right or bottom) changes the selected sheets: title, number, title block, sheet parameters, and show in sheet list. Press `Enter` or leave the box to stage a value, `Esc` to restore it. The previous value appears under each changed field.
+- **Review changes** lists every pending change with its value before and after.
 - **⇅ Renumber all** recomputes every number from the panel order. Use it only when needed.
 - **Fill indicator:** the circle at the start of each row is hollow for an empty sheet and filled Revit blue when the sheet holds views or schedules. Click it to see what is on the sheet.
+
+## Page numbers
+
+The top of the panel shows the number of pages, and `Page 12 of 247` for the selected sheet. A sheet with its eye off is not counted.
+
+To print the page number in the title block, once per title block family:
+
+1. Press **Set up page numbers**. (Later: ⚙ Preferences > **Title block label steps**.)
+2. Select the title block on a sheet and press **Edit Family**.
+3. **Create > Label**, click where the number belongs, and add the shared parameter **SS_Halaman** from the file shown in the window.
+4. Choose a text type for the size, then **Load into Project and Close** and overwrite.
+5. Press **APPLY** in Sheet Studio.
+
+After that the numbers follow every APPLY, New, Batch and Duplicate. When sheets change outside the panel, the top line says so and APPLY updates them. Choose the format in ⚙ Preferences.
 
 ## Numbering modes
 

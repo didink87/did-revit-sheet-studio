@@ -272,7 +272,7 @@
   {
    "Digit": 1,
    "Nama": "Plans",
-   "Keterangan": "Plans: horizontal views — floor plans, site plans, ceilings, roof, floor patterns."
+   "Keterangan": "Plans: horizontal views such as floor plans, site plans, ceilings, roof, floor patterns."
   },
   {
    "Digit": 2,
@@ -287,7 +287,7 @@
   {
    "Digit": 4,
    "Nama": "Large-Scale Views",
-   "Keterangan": "Large scale: enlarged plans/elevations/sections (toilet, stair, core) — not details."
+   "Keterangan": "Large scale: enlarged plans/elevations/sections (toilet, stair, core), not details."
   },
   {
    "Digit": 5,

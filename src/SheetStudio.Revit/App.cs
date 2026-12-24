@@ -47,6 +47,8 @@ public sealed class App : IExternalApplication
         var pane = new StudioPane(ViewModel);
         application.RegisterDockablePane(PaneIds.Studio, "Sheet Studio", pane);
 
+        application.ThemeChanged += (_, _) => pane.Dispatcher.BeginInvoke(() => Theme.Apply(pane));
+
         _watcher = new ModelWatcher(application.ControlledApplication, 500, a => pane.Dispatcher.BeginInvoke(a));
         _watcher.Changed += Gateway.RaiseModelChanged;
         application.ViewActivated += (_, e) =>

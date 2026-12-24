@@ -82,7 +82,7 @@ public sealed class BatchViewModel : ObservableObject
     /// <summary>Batch sudah dijalankan; tombol tutup menjadi "Selesai" agar tidak terkesan gagal.</summary>
     public bool IsDone => Report is not null && !_isRunning;
 
-    public string CloseLabel => IsDone ? "✓ Done — back to Revit" : "Close";
+    public string CloseLabel => IsDone ? "Done, back to Revit" : "Close";
 
     /// <summary>Diminta saat JALANKAN ditekan tapi kop untuk kertas tertentu belum ada; UI menampilkan pesan.</summary>
     public event Action<string>? WarningRequested;
