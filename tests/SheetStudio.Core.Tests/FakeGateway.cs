@@ -25,6 +25,10 @@ internal sealed class FakeGateway : IStudioGateway
     public string DocumentId { get; set; } = "";
     public HashSet<string> OpenKeys { get; set; } = [];
     public string? ApplyError { get; set; }
+    public bool PagesReady { get; set; }
+    public int PageWrites { get; private set; }
+    public ApplyReport? ApplyResult { get; set; }
+    public CreateReport? CreateResult { get; set; }
 
     public async Task<StudioSnapshot> LoadAsync()
     {
@@ -33,21 +37,50 @@ internal sealed class FakeGateway : IStudioGateway
         if (LoadGate is not null) await LoadGate.Task;
         return new StudioSnapshot(DocumentKey, Sheets.ToList(), State, Prefs, [("Lantai 1", 0), ("Lantai 2", 4), ("Lantai 3", 8)],
             ["PUPR_KOP_A3", "PUPR_KOP_A2"], [new ViewInfo("v1", "DENAH LANTAI 1", "Denah", false), new ViewInfo("v2", "TAMPAK", "Tampak", true)])
-            { DocumentId = DocumentId, OpenDocumentKeys = OpenKeys };
+            { DocumentId = DocumentId, OpenDocumentKeys = OpenKeys, PagesReady = PagesReady };
     }
 
     public Task<ApplyReport> ApplyAsync(ApplyPlan plan)
     {
         if (ApplyError is not null) return Task.FromException<ApplyReport>(new Exception(ApplyError));
+        if (ApplyResult is not null) return Task.FromResult(ApplyResult);
         Applied.Add(plan);
         State = plan.NewState;
-        return Task.FromResult(new ApplyReport(plan.Renumber.Count + plan.Edits.Count + plan.Deletes.Count, []));
+        SetPages(plan.Pages);
+        return Task.FromResult(new ApplyReport(plan.Renumber.Count + plan.Edits.Count + plan.Deletes.Count, []) { PagesWritten = plan.Pages.Count });
+    }
+
+    private void SetPages(IReadOnlyDictionary<string, string> pages) =>
+        Sheets = Sheets.Select(s => pages.TryGetValue(s.UniqueId, out var t) ? s with { PageText = t } : s).ToList();
+
+    public Task WritePagesAsync(string documentKey, IReadOnlyDictionary<string, string> pages)
+    {
+        PageWrites++;
+        SetPages(pages);
+        return Task.CompletedTask;
+    }
+
+    public List<string> PageLabelsOpened { get; } = [];
+    public Task<IReadOnlyList<TitleBlockChoice>> TitleBlocksAsync() =>
+        Task.FromResult<IReadOnlyList<TitleBlockChoice>>([new("F1", "KOP_A1", 3), new("F2", "KOP_A3", 0)]);
+
+    public Task SetUpPagesAsync()
+    {
+        PagesReady = true;
+        return Task.CompletedTask;
+    }
+
+    public Task OpenPageLabelAsync(string familyUniqueId)
+    {
+        PageLabelsOpened.Add(familyUniqueId);
+        return Task.CompletedTask;
     }
 
     public async Task<CreateReport> CreateAsync(IReadOnlyList<CreateRequest> reqs, IProgress<(int Done, int Total, string Title)> progress, CancellationToken ct)
     {
         Created.Add(reqs);
         if (CreateError is not null) throw new InvalidOperationException(CreateError);
+        if (CreateResult is not null) return CreateResult;
         if (CreateGate is not null)
         {
             progress.Report((0, reqs.Count, reqs[0].Name.Title));

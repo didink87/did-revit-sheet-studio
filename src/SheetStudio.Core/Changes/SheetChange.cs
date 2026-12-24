@@ -1,3 +1,5 @@
+using SheetStudio.Core.Model;
+
 namespace SheetStudio.Core.Changes;
 
 /// <summary>Staged edits for one sheet. Null = unchanged.</summary>
@@ -15,6 +17,23 @@ public sealed record SheetChange(
     public bool IsEmpty =>
         NewDiscipline is null && NewType is null && ManualSeq is null && NewTitle is null && InSheetList is null &&
         NewTitleBlockType is null && (NewParams is null || NewParams.Count == 0) && !Delete;
+
+    /// <summary>This change minus the values <paramref name="s"/> already has.</summary>
+    public SheetChange Without(SheetSnapshot s) => this with
+    {
+        NewTitle = NewTitle == s.Title ? null : NewTitle,
+        InSheetList = InSheetList == s.InSheetList ? null : InSheetList,
+        NewTitleBlockType = NewTitleBlockType == s.TitleBlockType ? null : NewTitleBlockType,
+        NewParams = NewParams?.Where(kv => !s.Params.TryGetValue(kv.Key, out var v) || v != kv.Value).ToDictionary(kv => kv.Key, kv => kv.Value),
+    };
+
+    public bool SameAs(SheetChange o)
+    {
+        var a = NewParams ?? new Dictionary<string, string>();
+        var b = o.NewParams ?? new Dictionary<string, string>();
+        return this with { NewParams = null } == o with { NewParams = null } &&
+               a.Count == b.Count && a.All(kv => b.TryGetValue(kv.Key, out var v) && v == kv.Value);
+    }
 
     /// <summary>Fields set in <paramref name="other"/> win; params are merged.</summary>
     public SheetChange Merge(SheetChange other)

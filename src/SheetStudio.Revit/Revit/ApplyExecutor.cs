@@ -21,7 +21,7 @@ public static class ApplyExecutor
     {
         var skipped = new List<(string, string)>();
         if (plan.DocumentKey != SnapshotReader.DocumentKey(doc))
-            return new ApplyReport(0, [("", "The active document differs from the one the panel read; nothing was applied. Press ⟳ and try again.")]);
+            return new ApplyReport(0, [("", "The active document differs from the one the panel read; nothing was applied. Return to that document and apply again.")]) { Aborted = true };
 
         var sheets = new Dictionary<string, ViewSheet>();
         foreach (var (uid, versi) in plan.ExpectedVersi)
@@ -40,7 +40,7 @@ public static class ApplyExecutor
         ApplyReport Abort(string why)
         {
             if (group.GetStatus() == TransactionStatus.Started) group.RollBack();
-            return new ApplyReport(0, skipped.Concat(plan.ExpectedVersi.Keys.Where(sheets.ContainsKey).Select(id => (id, why))).ToList());
+            return new ApplyReport(0, skipped.Concat(plan.ExpectedVersi.Keys.Where(sheets.ContainsKey).Select(id => (id, why))).ToList()) { Aborted = true };
         }
 
         // 1. deletions first (they free their numbers), then temporary numbers
@@ -58,7 +58,8 @@ public static class ApplyExecutor
             if (CommitFn(t) != TransactionStatus.Committed) return Abort("Revit cancelled the transaction (delete/temporary numbers); nothing was applied");
         }
 
-        // 2. final numbers and edits
+        var pagesWritten = 0;
+        // 2. final numbers, edits and page texts
         using (var t = new Transaction(doc, "Sheet Studio: Apply sheet changes"))
         {
             t.Start();
@@ -82,6 +83,7 @@ public static class ApplyExecutor
                 }
                 if (problem is null) applied.Add(e.UniqueId); else skipped.Add((e.UniqueId, problem));
             }
+            pagesWritten = PageWriter.Write(doc, plan.Pages, skipped);
             // a commit Revit rolls back (e.g. a failure posted at commit) must not leave temporary numbers behind
             if (CommitFn(t) != TransactionStatus.Committed) return Abort("Revit cancelled the transaction while applying; nothing was applied");
         }
@@ -95,7 +97,7 @@ public static class ApplyExecutor
         }
 
         group.Assimilate();
-        return new ApplyReport(applied.Count, skipped);
+        return new ApplyReport(applied.Count, skipped) { PagesWritten = pagesWritten };
     }
 
     /// <summary>Returns a message when part of the edit could not be applied; null when all went in.</summary>

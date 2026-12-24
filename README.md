@@ -6,6 +6,14 @@ A Revit add-in to **create, reorder, and edit sheets** using UDS / US National C
 - Naming rules: `docs/reference/02-penamaan-lembar-aia-ncs.md`
 - Plan & decisions: `docs/superpowers/plans/2026-11-03-sheet-studio.md`
 
+## What's new in 1.2
+
+- **Page counter.** The top of the panel shows how many pages the set has, and `Page 12 of 247` for the selected sheet. Pages follow the panel order. Sheets hidden from the sheet list (eye off) or marked for deletion are not pages.
+- **Page number in the title block.** `Set up page numbers` asks which title block to use and opens it in the Family Editor with the label `SS_Halaman` already in the middle. Move it, pick a text type, press Load into Project and Close. Do this once per title block family. APPLY, New, Batch and Duplicate then keep the text up to date. Formats: `12 / 247`, `12 dari 247`, `12 of 247`.
+- **Shorter edit panel.** Title and number first, the sheet type as a named list, the previous value under each changed field, rare tools folded away. `Review changes` lists every change with its value before and after.
+- **Pending changes are safe.** Refresh (F5) keeps them, and so does an APPLY that Revit refuses.
+- **Fixes.** Batch creates what the grid shows even when rows were edited after Preview; toggling a value back no longer counts as a change; a new naming profile works at once; Enter in a text box no longer opens the sheet; failure reasons are shown when one sheet cannot be created; readable dark theme.
+
 ## What's new in 1.1
 
 - **Sheet fill indicator.** Every sheet row in the Layers panel starts with a small circle: **hollow** when the sheet is empty, **filled Revit blue** when the sheet holds views or schedules. Click it to open a short list of what is on the sheet (name and kind of each view or schedule). The indicator follows the model when viewports or schedules are placed or removed.
@@ -43,10 +51,10 @@ Both options write the same manifest (`SheetStudio.addin`), so whichever you ran
 ### Building a release package (developers)
 
 ```
-powershell -ExecutionPolicy Bypass -File setup/Build-Release.ps1 -Version 1.1.0
+powershell -ExecutionPolicy Bypass -File setup/Build-Release.ps1 -Version 1.2.0
 ```
 
-Output: `dist/SheetStudio-1.1.0-Revit2026.zip` (contents: `bin\`, `Setup.bat`, `Install-SheetStudio.ps1`, `BACA-DULU.txt`, `PANDUAN.md`; the last two are the read-me and the quick guide, in English despite their file names).
+Output: `dist/SheetStudio-1.2.0-Revit2026.zip` (contents: `bin\`, `Setup.bat`, `Install-SheetStudio.ps1`, `BACA-DULU.txt`, `PANDUAN.md`; the last two are the read-me and the quick guide, in English despite their file names).
 
 Short user guide: [`docs/PANDUAN.md`](docs/PANDUAN.md).
 
@@ -74,7 +82,7 @@ Ribbon tab **DID → DID panel → Sheet Studio** shows/hides the panel. (The DI
 | Part | What it does |
 |---|---|
 | **Layers** (left) | Set order like Photoshop's Layers panel: Discipline › Type groups, multi-select, drag-drop, lock, eye, thumbnail, fill indicator |
-| **Inspector** (right) | Edit the selected sheets (one or many): discipline, type (slider), number, title, find-replace, prefix/suffix, title-block parameters, title block, duplicate, delete |
+| **Edit** (right) | Edit the selected sheets (one or many): title, discipline, type, sequence, title block, sheet parameters, title tools, duplicate, delete |
 | **＋ New / ⧉ Batch** | Interactive name picker (discipline cards, type slider, 10×10 number map) and batch (kind × level matrix, CSV, presets) |
 
 All panel changes are **staged**: new numbers show in blue, edited titles show ✎, sheets marked for deletion are struck through in red. Ctrl+Z/Ctrl+Y in the panel undo/redo staged steps. **APPLY** writes everything to the model as **one Revit Undo step**. Sheets changed by someone else since they were read are skipped and reported.
@@ -85,6 +93,7 @@ All panel changes are **staged**: new numbers show in blue, edited titles show �
 |---|---|
 | Click / Ctrl+click / Shift+click / Ctrl+Shift+click | Select one / toggle / range / add range |
 | Click a group row | Select all sheets in the group |
+| Up / Down | Select the previous / next row |
 | Ctrl+A / Esc | Select all visible / clear selection |
 | Drag between rows | Move (everything selected follows, relative order kept) |
 | Drag onto a Type/Discipline group row | Move group = change type/discipline (refused when the range is full) |
@@ -96,7 +105,8 @@ All panel changes are **staged**: new numbers show in blue, edited titles show �
 | Delete | Mark for deletion |
 | Ctrl+D | Duplicate (sheet only) |
 | Ctrl+Z / Ctrl+Y | Undo / redo in the panel |
-| F5 | Re-read the model |
+| Enter / Esc in a text box | Stage the value / restore it |
+| F5 | Re-read the model, pending changes are kept |
 | Alt+click arrow | Collapse/expand all groups |
 
 ## Numbering
@@ -136,7 +146,8 @@ denah;LANTAI 1;Lantai 1;;;100;A3;YES
 - **Legends** cannot be created through the API; the project needs at least one legend to duplicate.
 - **Batch** runs 5 sheets per step so progress and the Stop button stay alive; one batch = several Undo steps. Cancel/error ("cancel all" mode) deletes the sheets already created.
 - Revit can "steal" Ctrl+Z when keyboard focus is not inside the panel — click the sheet list first.
-- The parameters `SS_JenisGambar` and `SS_Subjek` (Identity Data) are added to the Sheets category on first creation.
+- The parameters `SS_JenisGambar` and `SS_Subjek` (Identity Data) are added to the Sheets category on first creation. `SS_Halaman` is added only by **Set up page numbers**.
+- **The page number label** is copied from a family that ships with the add-in, because the Revit API cannot create labels. The title block opens as a temporary copy, so load it into the project to keep it. Page numbers of a new sheet are a second Undo step.
 - **Thumbnails are off by default** (expensive in large projects) — enable them in ⚙ Preferences.
 - Interaction feel (drag, dark theme, 1000 sheets) and the "single Undo" are tested manually, not automatically.
 

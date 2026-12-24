@@ -3,18 +3,26 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="clr-namespace:SheetStudio.Revit.Ui"
              xmlns:vm="clr-namespace:SheetStudio.Core.ViewModels;assembly=SheetStudio.Core"
-             FontFamily="Segoe UI" FontSize="12" Foreground="{DynamicResource SS.Fg}">
+             FontFamily="Segoe UI" FontSize="12" Foreground="{DynamicResource SS.Fg}" KeyDown="OnPanelKey">
     <UserControl.Resources>
         <ui:BoolToVisibility x:Key="Vis"/>
+        <ui:NullToCollapsed x:Key="HasText"/>
         <Style x:Key="Section" TargetType="Expander">
-            <Setter Property="IsExpanded" Value="True"/>
-            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="IsExpanded" Value="False"/>
+            <Setter Property="Margin" Value="0,12,0,0"/>
+            <Setter Property="Foreground" Value="{DynamicResource SS.Fg}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style x:Key="Lbl" TargetType="Label">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,12,0,3"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Foreground" Value="{DynamicResource SS.Fg}"/>
         </Style>
-        <Style x:Key="Lbl" TargetType="TextBlock">
-            <Setter Property="Width" Value="76"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Foreground" Value="{DynamicResource SS.FgMuted}"/>
+        <Style x:Key="Was" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,3,0,0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Foreground" Value="{DynamicResource SS.Accent}"/>
         </Style>
         <Style x:Key="Mixed" TargetType="TextBlock">
             <Setter Property="Text" Value="{x:Static vm:InspectorViewModel.MixedText}"/>
@@ -24,124 +32,127 @@
             <Setter Property="Margin" Value="6,0,0,0"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
+        <!-- The stock combo box stays light in both themes, so its hint keeps a fixed dark grey. -->
+        <Style x:Key="MixedCombo" TargetType="TextBlock" BasedOn="{StaticResource Mixed}">
+            <Setter Property="Foreground" Value="#4B5563"/>
+        </Style>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="8,0,8,8">
-            <TextBlock Margin="0,0,0,8" FontWeight="SemiBold">
-                <Run Text="{Binding SelectedCount, Mode=OneWay}"/><Run Text=" sheet(s) selected"/>
-            </TextBlock>
-            <TextBlock Text="Select sheets in the Layers panel (Ctrl/Shift for several)." TextWrapping="Wrap" Foreground="{DynamicResource SS.FgMuted}"
-                       Visibility="{Binding HasSelectionValue, Converter={x:Static ui:InspectorPanel.NotVis}}"/>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="10,4,10,10">
+            <TextBlock x:Name="HeaderNumber" Text="{Binding HeaderNumber}" FontSize="18" FontWeight="Bold"/>
+            <TextBlock Text="{Binding HeaderTitle}" TextWrapping="Wrap" Foreground="{DynamicResource SS.FgMuted}"/>
 
-            <StackPanel IsEnabled="{Binding HasSelectionValue}">
-                <!-- NOMOR -->
-                <Expander Header="NUMBER" Style="{StaticResource Section}">
-                    <StackPanel Margin="4">
-                        <DockPanel Margin="0,2">
-                            <TextBlock Style="{StaticResource Lbl}" Text="Discipline"/>
-                            <Grid>
-                                <ComboBox x:Name="DisciplineBox" ItemsSource="{Binding DisciplineDefs}" SelectedValuePath="Code"
-                                          SelectedValue="{Binding Discipline}">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal" ToolTip="{Binding Keterangan}">
-                                                <TextBlock Text="{Binding Code}" FontWeight="Bold" Width="22" FontFamily="Consolas"/>
-                                                <TextBlock Text="{Binding DisplayName}"/>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                                <TextBlock Style="{StaticResource Mixed}" Visibility="{Binding Discipline, Converter={x:Static ui:InspectorPanel.NullVis}}"/>
-                            </Grid>
-                        </DockPanel>
-                        <DockPanel Margin="0,4,0,0">
-                            <TextBlock Style="{StaticResource Lbl}" Text="Type"/>
-                            <TextBlock DockPanel.Dock="Right" x:Name="TypeLabel" Width="24" TextAlignment="Right" FontWeight="Bold"
-                                       Text="{Binding SheetType, TargetNullValue='—'}"/>
-                            <Slider x:Name="TypeSlider" Minimum="0" Maximum="9" TickFrequency="1" IsSnapToTickEnabled="True" TickPlacement="BottomRight"
-                                    Value="{Binding SheetType, Mode=OneWay}" ValueChanged="OnTypeSlider"/>
-                        </DockPanel>
-                        <TextBlock x:Name="TypeName" Margin="76,0,0,0" FontSize="10" TextWrapping="Wrap" Foreground="{DynamicResource SS.FgMuted}" Text="{Binding TypeDescription}"/>
-                        <DockPanel Margin="0,4,0,0">
-                            <TextBlock Style="{StaticResource Lbl}" Text="Sequence"/>
-                            <Button DockPanel.Dock="Right" Content="Pick on map…" Padding="6,1" Margin="4,0,0,0" Command="{Binding EditNumber}"/>
-                            <TextBox x:Name="SeqBox" Text="{Binding ManualSeq, UpdateSourceTrigger=LostFocus, TargetNullValue=''}" IsEnabled="{Binding IsSeqEnabled}"
-                                     ToolTip="Manual sequence number (one sheet only)"/>
-                        </DockPanel>
-                    </StackPanel>
+            <StackPanel x:Name="Fields" Visibility="{Binding HasSelectionValue, Converter={StaticResource Vis}}">
+                <Label Style="{StaticResource Lbl}" Content="Title" Target="{Binding ElementName=TitleBox}"/>
+                <Grid>
+                    <TextBox x:Name="TitleBox" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" CharacterCasing="Upper"
+                             LostKeyboardFocus="OnFieldLostFocus" ToolTip="Enter or leaving the box stages the change. Escape restores it."/>
+                    <TextBlock x:Name="MixedTitleHint" Style="{StaticResource Mixed}"
+                               Visibility="{Binding TitleIsMixed, Converter={StaticResource Vis}}"/>
+                </Grid>
+                <TextBlock x:Name="TitleWas" Style="{StaticResource Was}" Text="{Binding TitleWas}" Visibility="{Binding TitleWas, Converter={StaticResource HasText}}"/>
+
+                <Label Style="{StaticResource Lbl}" Content="Number"/>
+                <StackPanel IsEnabled="{Binding CanEditNumber}">
+                    <Grid>
+                        <ComboBox x:Name="DisciplineBox" ItemsSource="{Binding DisciplineDefs}" SelectedValuePath="Code"
+                                  SelectedValue="{Binding Discipline}" AutomationProperties.Name="Discipline" ToolTip="Discipline">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" ToolTip="{Binding Keterangan}">
+                                        <TextBlock Text="{Binding Code}" FontWeight="Bold" MinWidth="22" Margin="0,0,4,0"/>
+                                        <TextBlock Text="{Binding DisplayName}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Style="{StaticResource MixedCombo}" Visibility="{Binding Discipline, Converter={x:Static ui:InspectorPanel.NullVis}}"/>
+                    </Grid>
+                    <Grid Margin="0,4,0,0">
+                        <ComboBox x:Name="TypeBox" ItemsSource="{Binding SheetTypes}" SelectedValuePath="Digit"
+                                  SelectedValue="{Binding SheetType}" AutomationProperties.Name="Sheet type" ToolTip="Sheet type">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" ToolTip="{Binding Keterangan}">
+                                        <TextBlock Text="{Binding Digit}" FontWeight="Bold" MinWidth="22" Margin="0,0,4,0"/>
+                                        <TextBlock Text="{Binding Nama}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Style="{StaticResource MixedCombo}" Visibility="{Binding SheetType, Converter={x:Static ui:InspectorPanel.NullVis}}"/>
+                    </Grid>
+                    <DockPanel Margin="0,4,0,0" Visibility="{Binding IsSeqEnabled, Converter={StaticResource Vis}}">
+                        <Label Padding="0,0,6,0" VerticalAlignment="Center" Content="Sequence" Foreground="{DynamicResource SS.FgMuted}" Target="{Binding ElementName=SeqBox}"/>
+                        <Button DockPanel.Dock="Right" Content="Pick a free number…" Margin="6,0,0,0" Command="{Binding EditNumber}"/>
+                        <TextBox x:Name="SeqBox" Text="{Binding SeqText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsSeqEnabled}"
+                                 LostKeyboardFocus="OnFieldLostFocus" MaxLength="2" MinWidth="36" VerticalContentAlignment="Center"/>
+                    </DockPanel>
+                </StackPanel>
+                <TextBlock x:Name="NumberWas" Style="{StaticResource Was}" Text="{Binding NumberWas}" Visibility="{Binding NumberWas, Converter={StaticResource HasText}}"/>
+                <TextBlock Margin="0,3,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SS.FgMuted}" Text="{Binding NumberNote}"
+                           Visibility="{Binding NumberNote, Converter={StaticResource HasText}}"/>
+
+                <Label Style="{StaticResource Lbl}" Content="Title block" Target="{Binding ElementName=TitleBlockBox}"/>
+                <Grid>
+                    <ComboBox x:Name="TitleBlockBox" ItemsSource="{Binding TitleBlockTypes}" SelectedItem="{Binding TitleBlockType}"/>
+                    <TextBlock Style="{StaticResource MixedCombo}" Visibility="{Binding TitleBlockType, Converter={x:Static ui:InspectorPanel.NullVis}}"/>
+                </Grid>
+                <TextBlock Style="{StaticResource Was}" Text="{Binding TitleBlockWas}" Visibility="{Binding TitleBlockWas, Converter={StaticResource HasText}}"/>
+
+                <CheckBox x:Name="InListBox" Margin="0,14,0,0" Content="Show in sheet list and count as a page" IsThreeState="False" IsChecked="{Binding InSheetList}"/>
+
+                <Expander x:Name="ParamsSection" Header="{Binding ParamsHeader}" Style="{StaticResource Section}">
+                    <ItemsControl ItemsSource="{Binding Params}" Focusable="False" Margin="0,2,0,0" Cursor="Arrow">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:ParamField}">
+                                <StackPanel Margin="0,6,0,0">
+                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Foreground="{DynamicResource SS.FgMuted}" Margin="0,0,0,2"/>
+                                    <Grid>
+                                        <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Name}" LostKeyboardFocus="OnFieldLostFocus"/>
+                                        <TextBlock Style="{StaticResource Mixed}" Visibility="{Binding IsMixed, Converter={StaticResource Vis}}"/>
+                                    </Grid>
+                                    <TextBlock Style="{StaticResource Was}" Text="{Binding Was}" Visibility="{Binding Was, Converter={StaticResource HasText}}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </Expander>
 
-                <!-- JUDUL -->
-                <Expander Header="TITLE" Style="{StaticResource Section}">
-                    <StackPanel Margin="4">
+                <Expander x:Name="TitleTools" Header="Title tools" Style="{StaticResource Section}">
+                    <StackPanel Margin="0,6,0,0" Cursor="Arrow">
                         <Grid>
-                            <TextBox x:Name="TitleBox" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" CharacterCasing="Upper" KeyDown="OnTitleKey"/>
-                            <TextBlock x:Name="MixedTitleHint" Style="{StaticResource Mixed}"
-                                       Visibility="{Binding TitleIsMixed, Converter={StaticResource Vis}}"/>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <Label Padding="0" Margin="0,0,0,2" Content="Add before" Foreground="{DynamicResource SS.FgMuted}" Target="{Binding ElementName=PrefixBox}"/>
+                                <TextBox x:Name="PrefixBox" CharacterCasing="Upper" Text="{Binding Prefix, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <Label Padding="0" Margin="0,0,0,2" Content="Add after" Foreground="{DynamicResource SS.FgMuted}" Target="{Binding ElementName=SuffixBox}"/>
+                                <TextBox x:Name="SuffixBox" CharacterCasing="Upper" Text="{Binding Suffix, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
                         </Grid>
-                        <Button Content="Apply title" HorizontalAlignment="Right" Margin="0,4,0,6" Padding="8,1" Command="{Binding ApplyTitle}"/>
-                        <Grid Margin="0,4,0,0">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition/><ColumnDefinition Width="50"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                            <TextBlock Text="Prefix" VerticalAlignment="Center"/>
-                            <TextBox Grid.Column="1" Text="{Binding Prefix, UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBlock Grid.Column="2" Text=" Suffix" VerticalAlignment="Center"/>
-                            <TextBox Grid.Column="3" Text="{Binding Suffix, UpdateSourceTrigger=PropertyChanged}"/>
-                        </Grid>
-                        <WrapPanel Margin="0,4,0,0" HorizontalAlignment="Right">
-                            <Button Content="Add prefix/suffix" Padding="8,1" Margin="0,0,4,0" Command="{Binding ApplyPrefixSuffix}"/>
-                            <Button Content="UPPERCASE" Padding="8,1" Margin="0,0,4,0" Command="{Binding Uppercase}"/>
-                            <Button Content="Use abbreviation suggestions" Padding="8,1" Command="{Binding AcceptSuggestions}"/>
+                        <WrapPanel Margin="0,6,0,0">
+                            <Button Content="Add to title" Margin="0,0,4,4" Command="{Binding ApplyPrefixSuffix}"/>
+                            <Button Content="Make uppercase" Margin="0,0,4,4" Command="{Binding Uppercase}"/>
+                            <Button Content="Use standard abbreviations" Margin="0,0,4,4" Command="{Binding AcceptSuggestions}"/>
                         </WrapPanel>
                     </StackPanel>
                 </Expander>
 
-                <!-- KOP -->
-                <Expander Header="TITLE BLOCK" Style="{StaticResource Section}">
-                    <StackPanel Margin="4">
-                        <DockPanel Margin="0,2">
-                            <TextBlock Style="{StaticResource Lbl}" Text="Title block"/>
-                            <Grid>
-                                <ComboBox ItemsSource="{Binding TitleBlockTypes}" SelectedItem="{Binding TitleBlockType}"/>
-                                <TextBlock Style="{StaticResource Mixed}" Visibility="{Binding TitleBlockType, Converter={x:Static ui:InspectorPanel.NullVis}}"/>
-                            </Grid>
-                        </DockPanel>
-                        <ItemsControl ItemsSource="{Binding Params}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate DataType="{x:Type vm:ParamField}">
-                                    <DockPanel Margin="0,2">
-                                        <TextBlock Style="{StaticResource Lbl}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
-                                        <Grid>
-                                            <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" KeyDown="OnParamKey" LostKeyboardFocus="OnParamLostFocus"/>
-                                            <TextBlock Style="{StaticResource Mixed}" Visibility="{Binding IsMixed, Converter={StaticResource Vis}}"/>
-                                        </Grid>
-                                    </DockPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Expander>
-
-                <!-- TAMPILAN -->
-                <Expander Header="DISPLAY" Style="{StaticResource Section}">
-                    <CheckBox Margin="4" Content="Show in sheet list" IsThreeState="False" IsChecked="{Binding InSheetList}"/>
-                </Expander>
-
-                <!-- AKSI -->
-                <Expander Header="ACTIONS" Style="{StaticResource Section}">
-                    <WrapPanel Margin="4">
-                        <Button x:Name="DuplicateButton" Content="Duplicate ▾" Padding="10,2" Margin="0,0,6,0" Click="OnDuplicateMenu">
-                            <Button.ContextMenu>
-                                <ContextMenu>
-                                    <MenuItem Header="Sheet only" Command="{Binding Duplicate}" CommandParameter="{x:Static vm:DuplicateMode.LembarSaja}"/>
-                                    <MenuItem Header="With views" Command="{Binding Duplicate}" CommandParameter="{x:Static vm:DuplicateMode.DenganView}"/>
-                                    <MenuItem Header="With views + detailing" Command="{Binding Duplicate}" CommandParameter="{x:Static vm:DuplicateMode.DenganViewDetailing}"/>
-                                </ContextMenu>
-                            </Button.ContextMenu>
-                        </Button>
-                        <Button Content="Mark for deletion" Padding="10,2" Foreground="White" Background="{DynamicResource SS.Danger}" Command="{Binding Delete}"/>
-                    </WrapPanel>
-                </Expander>
+                <WrapPanel Margin="0,16,0,0">
+                    <Button x:Name="DuplicateButton" Content="Duplicate ▾" Margin="0,0,6,4" Click="OnDuplicateMenu">
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Sheet only" Command="{Binding Duplicate}" CommandParameter="{x:Static vm:DuplicateMode.LembarSaja}"/>
+                                <MenuItem Header="With views" Command="{Binding Duplicate}" CommandParameter="{x:Static vm:DuplicateMode.DenganView}"/>
+                                <MenuItem Header="With views + detailing" Command="{Binding Duplicate}" CommandParameter="{x:Static vm:DuplicateMode.DenganViewDetailing}"/>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                    <Button x:Name="DeleteButton" Style="{DynamicResource SS.DangerButton}" Content="{Binding DeleteLabel}" Margin="0,0,0,4" Command="{Binding Delete}"/>
+                </WrapPanel>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

@@ -131,6 +131,9 @@ public sealed class CreateSheetViewModel : ObservableObject
 
     public event Action? Closed;
 
+    /// <summary>Revit refused the sheet; the dialog stays open so the input can be corrected.</summary>
+    public event Action<string>? CreateFailed;
+
     public CreateRequest BuildRequest()
     {
         var views = ViewMode switch
@@ -150,8 +153,13 @@ public sealed class CreateSheetViewModel : ObservableObject
             WarningRequested?.Invoke(w);
             return;
         }
-        await _studio.CreateThenReloadAsync(() =>
+        var report = await _studio.CreateThenReloadAsync(() =>
             _studio.Gateway.CreateAsync([BuildRequest()], new Progress<(int, int, string)>(), CancellationToken.None));
+        if (report.Rows.FirstOrDefault(r => !r.Ok) is { Pesan: { } why })
+        {
+            CreateFailed?.Invoke(why);
+            return;
+        }
         Closed?.Invoke();
     }
 

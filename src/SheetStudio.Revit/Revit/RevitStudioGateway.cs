@@ -9,7 +9,8 @@ namespace SheetStudio.Revit.Revit;
 
 /// <summary>IStudioGateway over the active document; every call runs through the ExternalEvent queue.</summary>
 /// <param name="openSheet">Opens a sheet in the Revit UI; null in tests.</param>
-public sealed partial class RevitStudioGateway(IDocumentRunner runner, Func<string, Task>? openSheet = null) : IStudioGateway
+/// <param name="openFamily">Opens a family file in the Family Editor; null in tests.</param>
+public sealed partial class RevitStudioGateway(IDocumentRunner runner, Func<string, Task>? openSheet = null, Func<string, Task>? openFamily = null) : IStudioGateway
 {
     public static string UserPrefsPath { get; set; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SheetStudio", "preferensi.json");
@@ -61,6 +62,34 @@ public sealed partial class RevitStudioGateway(IDocumentRunner runner, Func<stri
         StorageAdapter.Write(doc, prefs is not null && !userLevel ? PreferencesStore.Serialize(prefs) : null,
             state is null ? null : ProjectStateJson.Serialize(state));
         t.Commit();
+    }
+
+    public Task WritePagesAsync(string documentKey, IReadOnlyDictionary<string, string> pages) => runner.Run(doc =>
+    {
+        if (SnapshotReader.DocumentKey(doc) != documentKey) return false;
+        using var t = new Transaction(doc, PageWriter.TransactionName);
+        t.Start();
+        PageWriter.Write(doc, pages, []);
+        t.Commit();
+        return true;
+    });
+
+    public Task<IReadOnlyList<TitleBlockChoice>> TitleBlocksAsync() => runner.Run(PageLabel.Choices);
+
+    public Task SetUpPagesAsync() => runner.Run(doc =>
+    {
+        using var t = new Transaction(doc, "Sheet Studio: Set up page numbers");
+        t.Start();
+        ProjectParams.EnsurePage(doc);
+        t.Commit();
+        return true;
+    });
+
+    public async Task OpenPageLabelAsync(string familyUniqueId)
+    {
+        using var _ = StudioLog.Time("page-label");
+        var path = await runner.Run(doc => PageLabel.Prepare(doc, familyUniqueId));
+        if (openFamily is not null) await openFamily(path);
     }
 
     public Task OpenSheetAsync(string uniqueId) => openSheet?.Invoke(uniqueId) ?? Task.CompletedTask;

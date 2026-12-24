@@ -104,7 +104,7 @@ public sealed class NamePickerViewModel : ObservableObject
     }
 
     public IReadOnlyList<SecondLetterOption> SecondLetters =>
-        new[] { new SecondLetterOption(null, "— (none)", "One letter; the '-' fills the second-letter position") }
+        new[] { new SecondLetterOption(null, "(none)", "One letter; the '-' fills the second-letter position") }
             .Concat(_p.FindDiscipline(_discipline)!.HurufKedua.Select(h => new SecondLetterOption(h.Huruf, $"{_discipline}{h.Huruf} {h.Nama}", h.Keterangan)))
             .ToList();
 
@@ -125,7 +125,7 @@ public sealed class NamePickerViewModel : ObservableObject
         get
         {
             var d = _p.FindDiscipline(_discipline)!;
-            return $"{d.DisplayName} — {d.Keterangan}";
+            return $"{d.DisplayName}: {d.Keterangan}";
         }
     }
 
@@ -302,7 +302,7 @@ public sealed class NamePickerViewModel : ObservableObject
             var number = new SheetId(Disc, _type, seq).Format();
             if (seq == 0 && !(Disc == "G" && _type == 0)) return "Sequence 00 is only for G-000";
             if (!UsedSeqs().Contains(seq)) return null;
-            return _autoSeq ? $"Range {number[..^2]}xx is full — choose a manual number or another kind" : $"Number {number} is already in use";
+            return _autoSeq ? $"Range {number[..^2]}xx is full; choose a manual number or another kind" : $"Number {number} is already in use";
         }
     }
 

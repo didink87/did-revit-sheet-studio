@@ -5,14 +5,14 @@
     <SolidColorBrush x:Key="SS.GroupBg" Color="#E5E7EB"/>
     <SolidColorBrush x:Key="SS.TypeBg" Color="#F1F3F5"/>
     <SolidColorBrush x:Key="SS.Fg" Color="#1F2937"/>
-    <SolidColorBrush x:Key="SS.FgMuted" Color="#6B7280"/>
+    <SolidColorBrush x:Key="SS.FgMuted" Color="#4B5563"/>
     <SolidColorBrush x:Key="SS.Border" Color="#D1D5DB"/>
-    <SolidColorBrush x:Key="SS.Accent" Color="#2563EB"/>
+    <SolidColorBrush x:Key="SS.Accent" Color="#1D4ED8"/>
     <SolidColorBrush x:Key="SS.AccentFg" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="SS.Selected" Color="#DBEAFE"/>
     <SolidColorBrush x:Key="SS.Hover" Color="#EEF2FF"/>
-    <SolidColorBrush x:Key="SS.Danger" Color="#DC2626"/>
-    <SolidColorBrush x:Key="SS.Warn" Color="#D97706"/>
-    <SolidColorBrush x:Key="SS.Ok" Color="#059669"/>
+    <SolidColorBrush x:Key="SS.Danger" Color="#B91C1C"/>
+    <SolidColorBrush x:Key="SS.Warn" Color="#B45309"/>
+    <SolidColorBrush x:Key="SS.Ok" Color="#047857"/>
     <SolidColorBrush x:Key="SS.RevitBlue" Color="#0696D7"/>
 </ResourceDictionary>

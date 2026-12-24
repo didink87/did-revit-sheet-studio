@@ -22,7 +22,7 @@ public partial class BatchWindow : Window
         };
         vm.WarningRequested += msg => MessageBox.Show(this, msg + Environment.NewLine + Environment.NewLine +
             "Set the title block per paper size in ⚙ Preferences, or change the Paper choice, then press RUN again.",
-            "Sheet Studio — Title block not chosen", MessageBoxButton.OK, MessageBoxImage.Warning);
+            "Sheet Studio: Title block not chosen", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private void OnLoadPreset(object sender, RoutedEventArgs e)

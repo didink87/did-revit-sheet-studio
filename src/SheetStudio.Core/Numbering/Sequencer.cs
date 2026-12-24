@@ -105,7 +105,7 @@ public static class Sequencer
             if (manual is int m)
             {
                 if (m is >= 0 and <= 99 && used.Add(m)) { result[s.UniqueId] = new SheetId(disc, type, m).Format(); continue; }
-                errors.Add($"Number {new SheetId(disc, type, m).Format()} is already in use — numbered automatically");
+                errors.Add($"Number {new SheetId(disc, type, m).Format()} is already in use, so it is numbered automatically");
             }
             free.Add(s);
         }

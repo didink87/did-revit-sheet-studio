@@ -22,41 +22,37 @@
     </UserControl.InputBindings>
 
     <UserControl.Resources>
-        <Style x:Key="ToolButton" TargetType="Button">
-            <Setter Property="Margin" Value="0,0,4,0"/>
-            <Setter Property="Padding" Value="8,3"/>
-            <Setter Property="Background" Value="{DynamicResource SS.Panel}"/>
-            <Setter Property="Foreground" Value="{DynamicResource SS.Fg}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource SS.Border}"/>
-        </Style>
-        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ToolButton}">
-            <Setter Property="Background" Value="{DynamicResource SS.Accent}"/>
-            <Setter Property="Foreground" Value="{DynamicResource SS.AccentFg}"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Padding" Value="14,3"/>
-        </Style>
+        <ui:NullToCollapsed x:Key="HasText"/>
     </UserControl.Resources>
 
     <DockPanel>
         <!-- toolbar: buttons wrap to the next row when the pane is narrow -->
         <Border DockPanel.Dock="Top" Background="{DynamicResource SS.Panel}" BorderBrush="{DynamicResource SS.Border}" BorderThickness="0,0,0,1" Padding="6,6,6,4">
             <StackPanel>
+                <WrapPanel Margin="2,0,0,2">
+                    <TextBlock x:Name="PageCounter" Text="{Binding PageStatus}" Margin="0,0,12,4" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               ToolTip="Counted from the top of the list. Sheets hidden from the sheet list or marked for deletion are not pages."/>
+                    <Button x:Name="PageSetupButton" Margin="0,0,0,4" Content="Set up page numbers" Command="{Binding SetUpPages}"
+                            ToolTip="Choose a title block; it opens with the page number label ready to place"/>
+                </WrapPanel>
+                <TextBlock x:Name="PageNote" Margin="2,0,0,6" Text="{Binding PageNote}" TextWrapping="Wrap" Foreground="{DynamicResource SS.FgMuted}"
+                           Visibility="{Binding PageNote, Converter={StaticResource HasText}}"/>
                 <WrapPanel>
-                    <Button Style="{StaticResource ToolButton}" Margin="0,0,4,4" Content="＋ New" Command="{Binding NewSheet}" ToolTip="Create one sheet (interactive name picker)"/>
-                    <Button Style="{StaticResource ToolButton}" Margin="0,0,4,4" Content="⧉ Batch" Command="{Binding Batch}" ToolTip="Create many sheets at once"/>
-                    <Button Style="{StaticResource ToolButton}" Margin="0,0,4,4" Content="⟳" Command="{Binding Refresh}" ToolTip="Re-read the model (F5)"/>
-                    <Button Style="{StaticResource ToolButton}" Margin="0,0,4,4" Content="⇅ Renumber all" Command="{Binding NormalizeNumbers}"
+                    <Button Margin="0,0,4,4" Content="＋ New" Command="{Binding NewSheet}" ToolTip="Create one sheet (interactive name picker)"/>
+                    <Button Margin="0,0,4,4" Content="⧉ Batch" Command="{Binding Batch}" ToolTip="Create many sheets at once"/>
+                    <Button Margin="0,0,4,4" Content="⟳" AutomationProperties.Name="Refresh" Command="{Binding Refresh}" ToolTip="Re-read the model; pending changes are kept (F5)"/>
+                    <Button Margin="0,0,4,4" Content="⇅ Renumber all" Command="{Binding NormalizeNumbers}"
                             ToolTip="Recompute ALL numbers from the panel order (normally only the groups you changed)"/>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                         <TextBlock Text="Numbering:" VerticalAlignment="Center" Margin="4,0,4,0" Foreground="{DynamicResource SS.FgMuted}"/>
                         <ToggleButton Content="{Binding IsStrategyUrut, Converter={x:Static ui:StudioPane.StrategyLabel}}" IsChecked="{Binding IsStrategyUrut}" Padding="8,3"
                                       ToolTip="Range: numbers come from the drawing-kind range (e.g. plans A-110…139). Sequential: consecutive numbers per type."/>
-                        <Button Style="{StaticResource ToolButton}" Content="⚙" Margin="6,0,0,0" Command="{Binding OpenPreferences}" ToolTip="Preferences"/>
+                        <Button Content="⚙" AutomationProperties.Name="Preferences" Margin="6,0,0,0" Command="{Binding OpenPreferences}" ToolTip="Preferences"/>
                     </StackPanel>
                 </WrapPanel>
                 <Grid>
                     <TextBox x:Name="Search" Text="{Binding Layers.Filter, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" Padding="22,2,4,2"
-                             ToolTip="Filter sheets by number or title"/>
+                             KeyDown="OnSearchKey" AutomationProperties.Name="Search sheets" ToolTip="Filter sheets by number or title. Escape clears it."/>
                     <TextBlock Text="🔍" Margin="5,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource SS.FgMuted}"/>
                 </Grid>
             </StackPanel>
@@ -67,19 +63,16 @@
             <StackPanel>
                 <WrapPanel>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,4">
-                        <TextBlock Text="●" Foreground="{DynamicResource SS.Accent}" Margin="0,0,4,0"/>
                         <TextBlock Text="{Binding PendingText}" FontWeight="SemiBold"/>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                        <Button Style="{StaticResource ToolButton}" Content="↶" Command="{Binding Undo}" ToolTip="Undo in panel (Ctrl+Z)"/>
-                        <Button Style="{StaticResource ToolButton}" Content="↷" Command="{Binding Redo}" ToolTip="Redo (Ctrl+Y)"/>
-                        <Button Style="{StaticResource ToolButton}" Content="Preview list" Click="OnPreview"/>
-                        <Button Style="{StaticResource ToolButton}" Content="Discard" Command="{Binding Discard}"/>
-                        <Button Style="{StaticResource PrimaryButton}" Content="APPLY" Command="{Binding Apply}"
-                                ToolTip="Write all changes to the model as a single Undo step"/>
-                    </StackPanel>
+                    <Button Margin="0,0,4,4" Content="↶" AutomationProperties.Name="Undo" Command="{Binding Undo}" ToolTip="Undo in panel (Ctrl+Z)"/>
+                    <Button Margin="0,0,4,4" Content="↷" AutomationProperties.Name="Redo" Command="{Binding Redo}" ToolTip="Redo (Ctrl+Y)"/>
+                    <Button Margin="0,0,4,4" Content="Review changes" Click="OnPreview" ToolTip="List every change, before and after"/>
+                    <Button Margin="0,0,4,4" Content="Discard" Command="{Binding Discard}" ToolTip="Drop all pending changes"/>
+                    <Button Style="{DynamicResource SS.Primary}" x:Name="ApplyButton" Margin="0,0,0,4" Content="APPLY" Command="{Binding Apply}"
+                            ToolTip="Write all changes to the model as a single Undo step"/>
                 </WrapPanel>
-                <TextBlock Text="{Binding Status}" Margin="0,0,0,2" Foreground="{DynamicResource SS.FgMuted}" TextTrimming="CharacterEllipsis"
+                <TextBlock Text="{Binding Status}" Margin="0,0,0,2" Foreground="{DynamicResource SS.FgMuted}" TextWrapping="Wrap" MaxHeight="48" TextTrimming="CharacterEllipsis"
                            ToolTip="{Binding Status}"/>
             </StackPanel>
         </Border>
@@ -92,12 +85,12 @@
                 <ColumnDefinition Width="300" MinWidth="200"/>
             </Grid.ColumnDefinitions>
             <DockPanel x:Name="LayersArea" Grid.Column="0">
-                <TextBlock DockPanel.Dock="Top" Text="LAYERS — SHEET ORDER" Margin="8,6,8,4" FontWeight="Bold" Foreground="{DynamicResource SS.FgMuted}"/>
+                <TextBlock DockPanel.Dock="Top" Text="Sheet order" Margin="8,6,8,4" FontWeight="Bold" Foreground="{DynamicResource SS.FgMuted}"/>
                 <ui:LayersPanel x:Name="LayersView"/>
             </DockPanel>
             <GridSplitter x:Name="Splitter" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="{DynamicResource SS.Border}"/>
             <DockPanel x:Name="InspectorArea" Grid.Column="2" Background="{DynamicResource SS.Panel}">
-                <TextBlock DockPanel.Dock="Top" Text="INSPECTOR" Margin="8,6,8,4" FontWeight="Bold" Foreground="{DynamicResource SS.FgMuted}"/>
+                <TextBlock DockPanel.Dock="Top" Text="Edit" Margin="8,6,8,4" FontWeight="Bold" Foreground="{DynamicResource SS.FgMuted}"/>
                 <ContentControl x:Name="InspectorHost"/>
             </DockPanel>
         </Grid>

@@ -20,6 +20,9 @@ public sealed record SheetSnapshot(
     /// <summary>Views and schedules placed on this sheet (Revit viewports and schedule instances).</summary>
     public IReadOnlyList<PlacedView> PlacedViews { get; init; } = [];
 
+    /// <summary>Page text stored on the sheet; empty when never written.</summary>
+    public string PageText { get; init; } = "";
+
     public static string MakeVersi(string number, string title) => number + "|" + title;
 }
 

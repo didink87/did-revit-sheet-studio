@@ -15,7 +15,8 @@ public partial class CreateSheetWindow : Window
         vm.Closed += () => { if (IsLoaded) Close(); };
         vm.WarningRequested += msg => MessageBox.Show(this, msg + Environment.NewLine + Environment.NewLine +
             "Choose a paper size (A3/A2/A1) and title block in the top-right column, then press CREATE SHEET again.",
-            "Sheet Studio — Paper & title block not chosen", MessageBoxButton.OK, MessageBoxImage.Warning);
+            "Sheet Studio: Paper & title block not chosen", MessageBoxButton.OK, MessageBoxImage.Warning);
+        vm.CreateFailed += why => MessageBox.Show(this, why, "Sheet Studio: sheet was not created", MessageBoxButton.OK, MessageBoxImage.Warning);
         vm.PropertyChanged += OnChanged;
         UpdatePanels(vm);
     }
