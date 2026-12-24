@@ -15,6 +15,9 @@ public sealed class ActiveDocumentRunner(ExternalEventQueue queue) : IDocumentRu
 
     public Task RunUi(Action<UIApplication> work) => queue.Run(work);
 
-    internal static Document ActiveDoc(UIApplication ui) =>
-        ui.ActiveUIDocument?.Document ?? throw new InvalidOperationException("No active Revit document");
+    internal static Document ActiveDoc(UIApplication ui)
+    {
+        var doc = ui.ActiveUIDocument?.Document ?? throw new InvalidOperationException("No active Revit document");
+        return doc.IsFamilyDocument ? throw new InvalidOperationException("A family is open. Return to the project to use Sheet Studio.") : doc;
+    }
 }

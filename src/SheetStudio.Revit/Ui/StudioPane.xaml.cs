@@ -23,9 +23,13 @@ public partial class StudioPane : UserControl, IDockablePaneProvider
         vm.CreateRequested += create => new CreateSheetWindow(create) { Owner = Window.GetWindow(this) }.ShowDialog();
         vm.BatchRequested += batch => new BatchWindow(batch) { Owner = Window.GetWindow(this) }.ShowDialog();
         InspectorHost.Content = new InspectorPanel { DataContext = vm.Inspector };
-        vm.PreferencesRequested += prefs => new PreferencesWindow(prefs, vm.SetUpPages) { Owner = Window.GetWindow(this) }.ShowDialog();
+        vm.PreferencesRequested += prefs => new PreferencesWindow(prefs) { Owner = Window.GetWindow(this) }.ShowDialog();
         vm.Inspector.EditNumberRequested += picker => new EditNumberWindow(picker, vm.Inspector) { Owner = Window.GetWindow(this) }.ShowDialog();
-        vm.PageSetupDone += file => new PageSetupWindow(file) { Owner = Window.GetWindow(this) }.ShowDialog();
+        vm.PickTitleBlock = choices =>
+        {
+            var window = new TitleBlockWindow(choices) { Owner = Window.GetWindow(this) };
+            return window.ShowDialog() == true ? window.Choice : null;
+        };
         SizeChanged += (_, e) => { if (e.WidthChanged) ApplyLayout(e.NewSize.Width); };
         vm.IsPaneVisible = IsVisible; // the pane starts hidden; IsVisibleChanged does not fire for that initial state
         IsVisibleChanged += async (_, e) =>

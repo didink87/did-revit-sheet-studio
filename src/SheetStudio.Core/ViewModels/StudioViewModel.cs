@@ -77,8 +77,8 @@ public sealed class StudioViewModel : ObservableObject
     public event Action<BatchViewModel>? BatchRequested;
     public event Action<PreferencesViewModel>? PreferencesRequested;
 
-    /// <summary>The page parameter was added; carries the shared parameter file the user picks in the family editor.</summary>
-    public event Action<string>? PageSetupDone;
+    /// <summary>Asks which title block gets the page number label; null = cancelled.</summary>
+    public Func<IReadOnlyList<TitleBlockChoice>, TitleBlockChoice?>? PickTitleBlock { get; set; }
 
     /// <summary>Shown before Apply when the preference asks for confirmation; false cancels.</summary>
     public Func<ApplyPlan, Task<bool>>? ConfirmApply { get; set; }
@@ -130,10 +130,13 @@ public sealed class StudioViewModel : ObservableObject
 
     private async Task SetUpPagesAsync()
     {
-        var file = await _gateway.SetUpPagesAsync();
+        var choice = PickTitleBlock?.Invoke(await _gateway.TitleBlocksAsync());
+        if (choice is null) return;
+        if (!PagesReady) await _gateway.SetUpPagesAsync();
         await ReloadAsync(ReloadReason.Segarkan);
-        Status = PageUpdates.Count > 0 ? "Page numbers are ready; press APPLY to write them" : "Page numbers are up to date";
-        PageSetupDone?.Invoke(file);
+        await WritePagesIfNothingStagedAsync(null);
+        await _gateway.OpenPageLabelAsync(choice.UniqueId);
+        Status = $"{choice.Name} is open: move the label, pick a text type, then press Load into Project and Close";
     }
     public string PendingText => PendingCount == 1 ? "1 pending change" : $"{PendingCount} pending changes";
 
@@ -441,13 +444,16 @@ public sealed class StudioViewModel : ObservableObject
         var status = report.Dibatalkan ? "Creation cancelled; model restored" : $"{ok} sheet{(ok == 1 ? "" : "s")} created" +
             (report.Rows.Count > ok ? $", {report.Rows.Count - ok} failed: " + string.Join("; ", report.Rows.Where(r => !r.Ok).Select(r => r.Pesan).Distinct().Take(3)) : "");
         await ReloadAsync(ReloadReason.SetelahBuat, status);
-        // With other edits staged the panel order is not in the model yet, so page texts wait for APPLY.
-        if (Current.IsEmpty && PageUpdates.Count > 0)
-        {
-            await _gateway.WritePagesAsync(Snapshot.DocumentKey, PageUpdates);
-            await ReloadAsync(ReloadReason.SetelahBuat, status);
-        }
+        await WritePagesIfNothingStagedAsync(status);
         Layers.Reveal(report.Rows.Where(r => r.Ok && r.UniqueId is not null).Select(r => r.UniqueId!).ToList());
+    }
+
+    /// <summary>With other edits staged the panel order is not in the model yet, so page texts wait for APPLY.</summary>
+    private async Task WritePagesIfNothingStagedAsync(string? status)
+    {
+        if (!Current.IsEmpty || PageUpdates.Count == 0) return;
+        await _gateway.WritePagesAsync(Snapshot.DocumentKey, PageUpdates);
+        await ReloadAsync(ReloadReason.SetelahBuat, status);
     }
 
     public async Task SavePrefsAsync(Prefs prefs, bool userLevel)

@@ -38,7 +38,7 @@ public sealed class App : IExternalApplication
         Gateway = new RevitStudioGateway(runner, uid => runner.RunUi(ui =>
         {
             if (ui.ActiveUIDocument?.Document.GetElement(uid) is Autodesk.Revit.DB.ViewSheet s) ui.ActiveUIDocument.RequestViewChange(s);
-        }));
+        }), path => runner.RunUi(ui => OpenPageLabel(ui, path)));
         ViewModel = new StudioViewModel(Gateway)
         {
             Titles = new Core.Naming.TitleLibrary(Path.Combine(
@@ -53,6 +53,8 @@ public sealed class App : IExternalApplication
         _watcher.Changed += Gateway.RaiseModelChanged;
         application.ViewActivated += (_, e) =>
         {
+            // The panel keeps showing the project while a family is being edited.
+            if (e.Document.IsFamilyDocument) return;
             if (e.PreviousActiveView?.Document?.Equals(e.Document) == true) return;
             pane.Dispatcher.BeginInvoke(async () =>
             {
@@ -61,6 +63,13 @@ public sealed class App : IExternalApplication
             });
         };
         return Result.Succeeded;
+    }
+
+    internal static void OpenPageLabel(UIApplication ui, string path)
+    {
+        var family = ui.OpenAndActivateDocument(path);
+        foreach (var view in family.GetOpenUIViews()) view.ZoomToFit();
+        if (PageLabel.Find(family.Document) is { } label) family.Selection.SetElementIds([label.Id]);
     }
 
     public Result OnShutdown(UIControlledApplication application)

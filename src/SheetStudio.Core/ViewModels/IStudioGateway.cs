@@ -54,6 +54,11 @@ public enum DuplicateMode { LembarSaja, DenganView, DenganViewDetailing }
 public sealed record CreateReport(IReadOnlyList<(string Title, bool Ok, string? Pesan, string? UniqueId)> Rows, bool Dibatalkan,
     IReadOnlyList<string>? CreatedViews = null);
 
+public sealed record TitleBlockChoice(string UniqueId, string Name, int Sheets)
+{
+    public string Usage => Sheets switch { 0 => "not used", 1 => "1 sheet", _ => $"{Sheets} sheets" };
+}
+
 /// <summary>Everything the view models need from Revit. Implemented in SheetStudio.Revit via ExternalEvent.</summary>
 public interface IStudioGateway
 {
@@ -66,7 +71,13 @@ public interface IStudioGateway
     Task SaveAsync(Prefs? prefs, ProjectState? state, bool userLevel);
     Task WritePagesAsync(string documentKey, IReadOnlyDictionary<string, string> pages);
 
-    /// <summary>Binds the page parameter to sheets and returns the shared parameter file for the family editor.</summary>
-    Task<string> SetUpPagesAsync();
+    /// <summary>Title block families of the project, most used first.</summary>
+    Task<IReadOnlyList<TitleBlockChoice>> TitleBlocksAsync();
+
+    /// <summary>Binds the page parameter to sheets.</summary>
+    Task SetUpPagesAsync();
+
+    /// <summary>Opens the title block in the Family Editor with the page number label in it.</summary>
+    Task OpenPageLabelAsync(string familyUniqueId);
     event Action? ModelChanged;
 }

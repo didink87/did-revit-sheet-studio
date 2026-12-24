@@ -45,6 +45,7 @@ public sealed class ModelWatcher : IDisposable
     private void OnChanged(object? sender, DocumentChangedEventArgs e)
     {
         var doc = e.GetDocument();
+        if (doc.IsFamilyDocument) return;
         var key = doc.PathName is { Length: > 0 } p ? p : doc.Title;
         var deleted = e.GetDeletedElementIds();
         // A set built lazily here already reflects this event, so it cannot recognise ids deleted by it.

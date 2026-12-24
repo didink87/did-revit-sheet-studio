@@ -61,12 +61,12 @@ public class EditPanelUiTests
     }
 
     [Test]
-    public async Task Counter_WhenSetUp_HidesButton_ShowsPendingNote()
+    public async Task Counter_WhenSetUp_KeepsButton_ShowsPendingNote()
     {
         var (_, _, pane, host) = await Open(pages: true);
         try
         {
-            Assert.That(pane.PageSetupButton.Visibility, Is.EqualTo(Visibility.Collapsed));
+            Assert.That(pane.PageSetupButton.Visibility, Is.EqualTo(Visibility.Visible));
             Assert.That(pane.PageNote.Text, Does.Contain("out of date on 3 sheets"));
         }
         finally { host.Close(); }
@@ -228,7 +228,7 @@ public class EditPanelUiTests
                 batch.Preview();
                 foreach (var (name, w) in new (string, Window)[]
                          {
-                             ("preview", new PreviewWindow(vm, vm.BuildPlan(), confirm: true)), ("setup", new PageSetupWindow(@"C:\Users\nama\Documents\Sheet Studio\SheetStudio-SharedParameters.txt")),
+                             ("preview", new PreviewWindow(vm, vm.BuildPlan(), confirm: true)), ("setup", new TitleBlockWindow([new("F1", "KOP_PROYEK_A1", 74), new("F2", "KOP_PROYEK_A3", 1), new("F3", "A1 metric", 0)])), ("setup-empty", new TitleBlockWindow([])),
                              ("prefs", new PreferencesWindow(vm.NewPreferences())), ("create", new CreateSheetWindow(create)), ("batch", new BatchWindow(batch)),
                          })
                 {
@@ -242,7 +242,7 @@ public class EditPanelUiTests
             }
             host.Close();
         }
-        Assert.That(Directory.GetFiles(Shots, $"*-{tag}.png"), Has.Length.EqualTo(11));
+        Assert.That(Directory.GetFiles(Shots, $"*-{tag}.png"), Has.Length.EqualTo(12));
     }
 
     private static void Shoot(Window w, string name)

@@ -9,7 +9,7 @@ A Revit add-in to **create, reorder, and edit sheets** using UDS / US National C
 ## What's new in 1.2
 
 - **Page counter.** The top of the panel shows how many pages the set has, and `Page 12 of 247` for the selected sheet. Pages follow the panel order. Sheets hidden from the sheet list (eye off) or marked for deletion are not pages.
-- **Page number in the title block.** `Set up page numbers` adds the text parameter `SS_Halaman` to the sheets and shows how to place it as a label in the title block family, once per family. The label's position and text size are yours. APPLY, New, Batch and Duplicate then keep the text up to date. Formats: `12 / 247`, `12 dari 247`, `12 of 247`.
+- **Page number in the title block.** `Set up page numbers` asks which title block to use and opens it in the Family Editor with the label `SS_Halaman` already in the middle. Move it, pick a text type, press Load into Project and Close. Do this once per title block family. APPLY, New, Batch and Duplicate then keep the text up to date. Formats: `12 / 247`, `12 dari 247`, `12 of 247`.
 - **Shorter edit panel.** Title and number first, the sheet type as a named list, the previous value under each changed field, rare tools folded away. `Review changes` lists every change with its value before and after.
 - **Pending changes are safe.** Refresh (F5) keeps them, and so does an APPLY that Revit refuses.
 - **Fixes.** Batch creates what the grid shows even when rows were edited after Preview; toggling a value back no longer counts as a change; a new naming profile works at once; Enter in a text box no longer opens the sheet; failure reasons are shown when one sheet cannot be created; readable dark theme.
@@ -147,7 +147,7 @@ denah;LANTAI 1;Lantai 1;;;100;A3;YES
 - **Batch** runs 5 sheets per step so progress and the Stop button stay alive; one batch = several Undo steps. Cancel/error ("cancel all" mode) deletes the sheets already created.
 - Revit can "steal" Ctrl+Z when keyboard focus is not inside the panel — click the sheet list first.
 - The parameters `SS_JenisGambar` and `SS_Subjek` (Identity Data) are added to the Sheets category on first creation. `SS_Halaman` is added only by **Set up page numbers**.
-- **The page number label** has to be placed by hand once per title block family; the Revit API cannot create labels. Page numbers of a new sheet are a second Undo step.
+- **The page number label** is copied from a family that ships with the add-in, because the Revit API cannot create labels. The title block opens as a temporary copy, so load it into the project to keep it. Page numbers of a new sheet are a second Undo step.
 - **Thumbnails are off by default** (expensive in large projects) — enable them in ⚙ Preferences.
 - Interaction feel (drag, dark theme, 1000 sheets) and the "single Undo" are tested manually, not automatically.
 

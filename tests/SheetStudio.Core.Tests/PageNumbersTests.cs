@@ -148,14 +148,50 @@ public class PageNumbersTests
     }
 
     [Fact]
-    public async Task SetUpPages_RaisesInstructions_AndReloads()
+    public async Task SetUpPages_OpensChosenTitleBlock_WithNumbersWritten()
     {
         var (vm, gw) = await Loaded(ready: false);
-        string? file = null;
-        vm.PageSetupDone += f => file = f;
+        vm.PickTitleBlock = c => c[1];
         await ((AsyncRelayCommand)vm.SetUpPages).ExecuteAsync(null);
-        Assert.Equal("params.txt", file);
-        Assert.True(vm.Snapshot.PagesReady);
-        Assert.Equal(1, vm.PendingCount);
+        Assert.Equal(["F2"], gw.PageLabelsOpened);
+        Assert.True(vm.PagesReady);
+        Assert.Equal("2 / 3", vm.Sheets.Single(s => s.UniqueId == "L2").PageText);
+        Assert.Equal(0, vm.PendingCount);
+        Assert.Contains("KOP_A3", vm.Status);
+    }
+
+    [Fact]
+    public async Task SetUpPages_Cancelled_ChangesNothing()
+    {
+        var (vm, gw) = await Loaded(ready: false);
+        vm.PickTitleBlock = _ => null;
+        await ((AsyncRelayCommand)vm.SetUpPages).ExecuteAsync(null);
+        Assert.Empty(gw.PageLabelsOpened);
+        Assert.False(gw.PagesReady);
+        Assert.Equal(0, gw.PageWrites);
+    }
+
+    [Fact]
+    public async Task SetUpPages_WithStagedEdits_KeepsThem_AndWritesNoNumbers()
+    {
+        var (vm, gw) = await Loaded();
+        vm.PickTitleBlock = c => c[0];
+        vm.Layers.RenameInline("L1", "JUDUL BARU");
+        await ((AsyncRelayCommand)vm.SetUpPages).ExecuteAsync(null);
+        Assert.Equal(["F1"], gw.PageLabelsOpened);
+        Assert.Equal(0, gw.PageWrites);
+        Assert.Equal("JUDUL BARU", vm.Current.Changes["L1"].NewTitle);
+    }
+
+    [Fact]
+    public async Task Drag_AfterApply_MakesBothSheetsPending_WithTotal()
+    {
+        var (vm, gw) = await Loaded();
+        await vm.ApplyAsync();
+        vm.Layers.Drop(["L2"], "L1", DropPosition.Sebelum);
+        Assert.Equal(("1 / 3", "2 / 3"), (vm.PageUpdates["L2"], vm.PageUpdates["L1"]));
+        Assert.True(await vm.ApplyAsync());
+        Assert.Equal("1 / 3", vm.Sheets.Single(s => s.UniqueId == "L2").PageText);
+        Assert.Empty(vm.PageUpdates);
     }
 }

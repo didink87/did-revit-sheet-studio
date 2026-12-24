@@ -42,11 +42,8 @@
             <CheckBox Grid.Row="9" Grid.Column="1" Margin="0,3" Content="Confirm (preview) before Apply" IsChecked="{Binding KonfirmasiTerapkan}"/>
             <CheckBox Grid.Row="10" Grid.Column="1" Margin="0,3" Content="Batch: skip failed rows (instead of cancelling all)" IsChecked="{Binding BatchLewatiGagal}"/>
             <TextBlock Grid.Row="11" Text="Page number text" VerticalAlignment="Center"/>
-            <StackPanel Grid.Row="11" Grid.Column="1" Margin="0,6,0,3" Orientation="Horizontal">
-                <ComboBox x:Name="PageFormatBox" Width="110" ItemsSource="{Binding PageFormatOptions}" DisplayMemberPath="Example" SelectedValuePath="Value"
-                          SelectedValue="{Binding PageFormat}" AutomationProperties.Name="Page number text"/>
-                <Button Content="Title block label steps…" Margin="6,0,0,0" Click="OnPageSetup"/>
-            </StackPanel>
+            <ComboBox x:Name="PageFormatBox" Grid.Row="11" Grid.Column="1" Margin="0,6,0,3" Width="110" HorizontalAlignment="Left" ItemsSource="{Binding PageFormatOptions}" DisplayMemberPath="Example" SelectedValuePath="Value"
+                      SelectedValue="{Binding PageFormat}" AutomationProperties.Name="Page number text"/>
         </Grid>
     </DockPanel>
 </Window>

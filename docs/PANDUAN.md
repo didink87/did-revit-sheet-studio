@@ -57,13 +57,14 @@ The top of the panel shows the number of pages, and `Page 12 of 247` for the sel
 
 To print the page number in the title block, once per title block family:
 
-1. Press **Set up page numbers**. (Later: ⚙ Preferences > **Title block label steps**.)
-2. Select the title block on a sheet and press **Edit Family**.
-3. **Create > Label**, click where the number belongs, and add the shared parameter **SS_Halaman** from the file shown in the window.
-4. Choose a text type for the size, then **Load into Project and Close** and overwrite.
-5. Press **APPLY** in Sheet Studio.
+1. Press **Set up page numbers** and choose the title block. It opens in the Family Editor with the label **SS_Halaman** selected in the middle.
+2. Move the label and pick a text type for the size.
+3. Press **Load into Project and Close**, then overwrite the existing version. No need to save the family file.
+4. If the panel shows pending changes, press **APPLY**.
 
-After that the numbers follow every APPLY, New, Batch and Duplicate. When sheets change outside the panel, the top line says so and APPLY updates them. Choose the format in ⚙ Preferences.
+Only the label **SS_Halaman** is filled in by Sheet Studio. Delete any older page label that uses another parameter.
+
+After that the numbers follow every APPLY, New, Batch and Duplicate. Dragging a sheet changes the counter in the panel at once; the title block changes on APPLY. When sheets change outside the panel, the top line says so and APPLY updates them. Choose the format in ⚙ Preferences.
 
 ## Numbering modes
 

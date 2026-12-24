@@ -60,10 +60,20 @@ internal sealed class FakeGateway : IStudioGateway
         return Task.CompletedTask;
     }
 
-    public Task<string> SetUpPagesAsync()
+    public List<string> PageLabelsOpened { get; } = [];
+    public Task<IReadOnlyList<TitleBlockChoice>> TitleBlocksAsync() =>
+        Task.FromResult<IReadOnlyList<TitleBlockChoice>>([new("F1", "KOP_A1", 3), new("F2", "KOP_A3", 0)]);
+
+    public Task SetUpPagesAsync()
     {
         PagesReady = true;
-        return Task.FromResult("params.txt");
+        return Task.CompletedTask;
+    }
+
+    public Task OpenPageLabelAsync(string familyUniqueId)
+    {
+        PageLabelsOpened.Add(familyUniqueId);
+        return Task.CompletedTask;
     }
 
     public async Task<CreateReport> CreateAsync(IReadOnlyList<CreateRequest> reqs, IProgress<(int Done, int Total, string Title)> progress, CancellationToken ct)

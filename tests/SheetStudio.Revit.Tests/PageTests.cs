@@ -13,12 +13,7 @@ namespace SheetStudio.Revit.Tests;
 [TestFixture]
 public class PageTests
 {
-    private static string SetUp(Document doc)
-    {
-        var file = Path.Combine(NewTempDir(), "params.txt");
-        Tx(doc, () => ProjectParams.EnsurePage(doc, file));
-        return file;
-    }
+    private static void SetUp(Document doc) => Tx(doc, () => ProjectParams.EnsurePage(doc));
 
     private static StudioSnapshot Read(Document doc) => SnapshotReader.Read(doc, Prefs.Default, ProjectState.Empty);
 
@@ -26,7 +21,7 @@ public class PageTests
         new(SnapshotReader.DocumentKey(doc), [], [], [], new Dictionary<string, string>(), ProjectState.Empty) { Pages = pages };
 
     [Test]
-    public void EnsurePage_BindsToSheets_Once_AndWritesFamilyFile(Application app)
+    public void EnsurePage_BindsToSheets_Once(Application app)
     {
         var doc = NewDoc(app);
         try
@@ -34,11 +29,10 @@ public class PageTests
             var original = app.SharedParametersFilename;
             var a = Sheet(doc, "A-110", "DENAH");
             Assert.That(Read(doc).PagesReady, Is.False);
-            var file = SetUp(doc);
+            SetUp(doc);
             SetUp(doc);
             Assert.That(Read(doc).PagesReady, Is.True);
             Assert.That(a.GetParameters("SS_Halaman").Count, Is.EqualTo(1));
-            Assert.That(File.ReadAllText(file), Does.Contain("SS_Halaman").And.Contain(ProjectParams.PageGuid.ToString()));
             Assert.That(app.SharedParametersFilename, Is.EqualTo(original));
         }
         finally { doc.Close(false); }
@@ -52,13 +46,16 @@ public class PageTests
         {
             var a = Sheet(doc, "A-110", "DENAH");
             var previous = app.SharedParametersFilename;
-            var file = SetUp(doc);
+            SetUp(doc);
             Tx(doc, () => doc.ParameterBindings.Remove(SharedParameterElement.Lookup(doc, ProjectParams.PageGuid).GetDefinition()));
             if (SharedParameterElement.Lookup(doc, ProjectParams.PageGuid) is null)
                 Tx(doc, () =>
                 {
+                    var file = Path.Combine(NewTempDir(), "params.txt");
+                    File.WriteAllText(file, "");
                     app.SharedParametersFilename = file;
-                    SharedParameterElement.Create(doc, (ExternalDefinition)app.OpenSharedParameterFile().Groups.get_Item("SheetStudio").Definitions.get_Item("SS_Halaman"));
+                    SharedParameterElement.Create(doc, (ExternalDefinition)app.OpenSharedParameterFile().Groups.Create("SheetStudio").Definitions
+                        .Create(new ExternalDefinitionCreationOptions("SS_Halaman", SpecTypeId.String.Text) { GUID = ProjectParams.PageGuid }));
                     app.SharedParametersFilename = previous;
                 });
             Assert.That(SharedParameterElement.Lookup(doc, ProjectParams.PageGuid), Is.Not.Null);

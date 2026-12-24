@@ -22,7 +22,6 @@
     </UserControl.InputBindings>
 
     <UserControl.Resources>
-        <ui:BoolToVisibility x:Key="NotVis" Invert="True"/>
         <ui:NullToCollapsed x:Key="HasText"/>
     </UserControl.Resources>
 
@@ -30,13 +29,12 @@
         <!-- toolbar: buttons wrap to the next row when the pane is narrow -->
         <Border DockPanel.Dock="Top" Background="{DynamicResource SS.Panel}" BorderBrush="{DynamicResource SS.Border}" BorderThickness="0,0,0,1" Padding="6,6,6,4">
             <StackPanel>
-                <DockPanel Margin="2,0,0,6">
-                    <Button x:Name="PageSetupButton" DockPanel.Dock="Right" Content="Set up page numbers" Command="{Binding SetUpPages}"
-                            Visibility="{Binding PagesReady, Converter={StaticResource NotVis}}"
-                            ToolTip="Adds a page number parameter to the sheets, so the title block can print 12 / 247"/>
-                    <TextBlock x:Name="PageCounter" Text="{Binding PageStatus}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                <WrapPanel Margin="2,0,0,2">
+                    <TextBlock x:Name="PageCounter" Text="{Binding PageStatus}" Margin="0,0,12,4" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                ToolTip="Counted from the top of the list. Sheets hidden from the sheet list or marked for deletion are not pages."/>
-                </DockPanel>
+                    <Button x:Name="PageSetupButton" Margin="0,0,0,4" Content="Set up page numbers" Command="{Binding SetUpPages}"
+                            ToolTip="Choose a title block; it opens with the page number label ready to place"/>
+                </WrapPanel>
                 <TextBlock x:Name="PageNote" Margin="2,0,0,6" Text="{Binding PageNote}" TextWrapping="Wrap" Foreground="{DynamicResource SS.FgMuted}"
                            Visibility="{Binding PageNote, Converter={StaticResource HasText}}"/>
                 <WrapPanel>

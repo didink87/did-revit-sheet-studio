@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Resources\*.png" />
+    <EmbeddedResource Include="Resources\*.png;Resources\*.rfa" />
   </ItemGroup>
 
   <!-- Opt-in: dotnet build -p:InstallAddin=true copies the manifest into the user's Revit 2026 Addins folder.

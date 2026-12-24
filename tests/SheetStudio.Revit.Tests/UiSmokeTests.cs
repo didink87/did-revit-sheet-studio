@@ -39,7 +39,9 @@ public class UiSmokeTests
         }
         public Task<byte[]?> ThumbnailAsync(string uniqueId) => Task.FromResult<byte[]?>(null);
         public Task WritePagesAsync(string documentKey, IReadOnlyDictionary<string, string> pages) => Task.CompletedTask;
-        public Task<string> SetUpPagesAsync() => Task.FromResult("params.txt");
+        public Task<IReadOnlyList<TitleBlockChoice>> TitleBlocksAsync() => Task.FromResult<IReadOnlyList<TitleBlockChoice>>([]);
+        public Task SetUpPagesAsync() => Task.CompletedTask;
+        public Task OpenPageLabelAsync(string familyUniqueId) => Task.CompletedTask;
         public Task SaveAsync(Prefs? prefs, ProjectState? state, bool userLevel) => Task.CompletedTask;
     }
 
