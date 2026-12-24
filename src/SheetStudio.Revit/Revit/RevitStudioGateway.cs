@@ -63,5 +63,27 @@ public sealed partial class RevitStudioGateway(IDocumentRunner runner, Func<stri
         t.Commit();
     }
 
+    public static string PageParameterFile { get; set; } =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Sheet Studio", "SheetStudio-SharedParameters.txt");
+
+    public Task WritePagesAsync(string documentKey, IReadOnlyDictionary<string, string> pages) => runner.Run(doc =>
+    {
+        if (SnapshotReader.DocumentKey(doc) != documentKey) return false;
+        using var t = new Transaction(doc, PageWriter.TransactionName);
+        t.Start();
+        PageWriter.Write(doc, pages, []);
+        t.Commit();
+        return true;
+    });
+
+    public Task<string> SetUpPagesAsync() => runner.Run(doc =>
+    {
+        using var t = new Transaction(doc, "Sheet Studio: Set up page numbers");
+        t.Start();
+        ProjectParams.EnsurePage(doc, PageParameterFile);
+        t.Commit();
+        return PageParameterFile;
+    });
+
     public Task OpenSheetAsync(string uniqueId) => openSheet?.Invoke(uniqueId) ?? Task.CompletedTask;
 }

@@ -42,6 +42,7 @@ public static class SnapshotReader
 
         return new StudioSnapshot(DocumentKey(doc), sheets, state, prefs, levels, TitleBlocks.All(doc).Select(TitleBlocks.Display).ToList(), views)
         {
+            PagesReady = ProjectParams.PageBound(doc),
             DocumentId = doc.ProjectInformation?.UniqueId ?? "",
             OpenDocumentKeys = doc.Application.Documents.Cast<Document>().Where(d => !d.IsLinked).Select(DocumentKey).ToHashSet(),
         };
@@ -66,6 +67,7 @@ public static class SnapshotReader
             tb is null ? "" : TitleBlocks.Display(tb.Symbol))
         {
             PlacedViews = PlacedViews(doc, s, schedules),
+            PageText = s.get_Parameter(ProjectParams.PageGuid)?.AsString() ?? "",
         };
     }
 
