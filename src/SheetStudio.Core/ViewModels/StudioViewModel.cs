@@ -10,7 +10,7 @@ using SheetStudio.Core.Profiles;
 
 namespace SheetStudio.Core.ViewModels;
 
-public enum ReloadReason { Tampil, ModelBerubah, GantiDokumen, SetelahBuat }
+public enum ReloadReason { Tampil, ModelBerubah, GantiDokumen, SetelahBuat, Segarkan }
 
 /// <summary>
 /// Root view model of the Sheet Studio pane. Holds the snapshot, the staged ChangeSet with panel undo,
@@ -94,7 +94,17 @@ public sealed class StudioViewModel : ObservableObject
     public bool IsStrategyUrut
     {
         get => Snapshot.Prefs.Strategy == Strategy.Urut;
-        set => _ = SavePrefsAsync(Snapshot.Prefs with { Strategy = value ? Strategy.Urut : Strategy.Rentang }, userLevel: false);
+        set => _ = SaveStrategyAsync(value ? Strategy.Urut : Strategy.Rentang);
+    }
+
+    private async Task SaveStrategyAsync(Strategy strategy)
+    {
+        try { await SavePrefsAsync(Snapshot.Prefs with { Strategy = strategy }, userLevel: false); }
+        catch (Exception ex)
+        {
+            ReportError(ex);
+            Raise(nameof(IsStrategyUrut));
+        }
     }
 
     public IStudioGateway Gateway => _gateway;
@@ -112,10 +122,8 @@ public sealed class StudioViewModel : ObservableObject
 
     private void ApplyFresh(StudioSnapshot fresh)
     {
-        Snapshot = fresh;
-        Profile = ProfileLoader.BuiltInIds.Contains(Snapshot.Prefs.ProfileId)
-            ? ProfileLoader.LoadBuiltIn(Snapshot.Prefs.ProfileId)
-            : ProfileLoader.LoadBuiltIn("pupr");
+        TakeSnapshot(fresh);
+        _otherDocumentActive = false;
         Current = ChangeSet.Start(Snapshot.State);
         _undo.Reset(Current);
         _baseVersi.Clear();
@@ -123,10 +131,19 @@ public sealed class StudioViewModel : ObservableObject
         Raise(nameof(Snapshot), nameof(Profile), nameof(IsStrategyUrut));
     }
 
-    /// <summary>LoadAsync for UI triggers: a missing document or Revit error becomes a status line, never a crash.</summary>
+    private bool _otherDocumentActive;
+
+    private void TakeSnapshot(StudioSnapshot snapshot)
+    {
+        Snapshot = snapshot;
+        var id = ProfileLoader.BuiltInIds.Contains(snapshot.Prefs.ProfileId) ? snapshot.Prefs.ProfileId : "pupr";
+        if (Profile.Id != id) Profile = ProfileLoader.LoadBuiltIn(id);
+    }
+
+    /// <summary>Refresh for UI triggers: keeps staged work; a missing document or Revit error becomes a status line.</summary>
     public async Task SafeLoadAsync()
     {
-        try { await LoadAsync(); }
+        try { await ReloadAsync(ReloadReason.Segarkan); }
         catch (Exception ex) { Status = ex.Message; }
     }
 
@@ -136,7 +153,8 @@ public sealed class StudioViewModel : ObservableObject
     public void Push(ChangeSet next, string? pesan = null)
     {
         var rejected = Edit.BulkEdit.TakeRejected();
-        if (!ReferenceEquals(next, Current))
+        if (!ReferenceEquals(next, Current)) next = next.WithoutNoOps(Sheets);
+        if (!next.SameAs(Current))
         {
             Current = next;
             _undo.Push(next);
@@ -168,6 +186,12 @@ public sealed class StudioViewModel : ObservableObject
         try
         {
             var report = await _gateway.ApplyAsync(plan);
+            if (report.Aborted)
+            {
+                await ReloadAsync(ReloadReason.Segarkan);
+                Status = "Nothing was applied; your changes are still here: " + string.Join("; ", report.Skipped.Select(s => s.Pesan).Distinct());
+                return false;
+            }
             await LoadAsync();
             Status = report.Skipped.Count == 0
                 ? $"{report.Applied} change{(report.Applied == 1 ? "" : "s")} applied"
@@ -292,7 +316,7 @@ public sealed class StudioViewModel : ObservableObject
         StudioSnapshot fresh;
         try { fresh = await _gateway.LoadAsync(); }
         catch { IsStale = true; throw; }
-        var pending = Current;
+        var pending = Current.IsEmpty && fresh.DocumentKey == Snapshot.DocumentKey ? ChangeSet.Start(fresh.State) : Current;
         if (Snapshot.DocumentKey.Length == 0)
         {
             ApplyFresh(fresh);
@@ -306,6 +330,7 @@ public sealed class StudioViewModel : ObservableObject
         {
             if (pending.PendingCount > 0)
             {
+                _otherDocumentActive = true;
                 // Keep the staged work for its own document; Apply is refused elsewhere (Revit-side document check).
                 Status = $"{pending.PendingCount} pending change{(pending.PendingCount == 1 ? " belongs" : "s belong")} to another document — return to that document to apply, or Discard";
                 return;
@@ -314,14 +339,15 @@ public sealed class StudioViewModel : ObservableObject
             Status = "Active document changed";
             return;
         }
-        Snapshot = fresh;
+        _otherDocumentActive = false;
+        TakeSnapshot(fresh);
         var (next, dropped) = Rebase.Onto(pending, Snapshot.Sheets, Profile);
         Current = next;
         foreach (var id in dropped) _baseVersi.Remove(id);
         _undo.Reset(Current);
         Recompute();
         Status = dropped.Count > 0 ? $"{dropped.Count} change{(dropped.Count == 1 ? "" : "s")} discarded because the sheet was deleted in the model" : statusIfOk ?? Status;
-        Raise(nameof(Snapshot));
+        Raise(nameof(Snapshot), nameof(Profile));
     }
 
     /// <summary>Runs a create/duplicate operation and always reloads afterwards, so sheets made before a failure still show.</summary>
@@ -354,16 +380,16 @@ public sealed class StudioViewModel : ObservableObject
         foreach (var r in report.Rows) if (r.UniqueId is not null) NewSheetIds.Add(r.UniqueId);
         var ok = report.Rows.Count(r => r.Ok);
         await ReloadAsync(ReloadReason.SetelahBuat, report.Dibatalkan ? "Creation cancelled; model restored" : $"{ok} sheet{(ok == 1 ? "" : "s")} created" +
-            (report.Rows.Count > ok ? $", {report.Rows.Count - ok} failed" : ""));
+            (report.Rows.Count > ok ? $", {report.Rows.Count - ok} failed: " + string.Join("; ", report.Rows.Where(r => !r.Ok).Select(r => r.Pesan).Distinct().Take(3)) : ""));
         Layers.Reveal(report.Rows.Where(r => r.Ok && r.UniqueId is not null).Select(r => r.UniqueId!).ToList());
     }
 
     public async Task SavePrefsAsync(Prefs prefs, bool userLevel)
     {
         await _gateway.SaveAsync(prefs, null, userLevel);
-        Snapshot = Snapshot with { Prefs = prefs };
+        TakeSnapshot(Snapshot with { Prefs = prefs });
         Recompute();
-        Raise(nameof(Snapshot), nameof(IsStrategyUrut));
+        Raise(nameof(Snapshot), nameof(Profile), nameof(IsStrategyUrut));
     }
 
     /// <summary>Snapshots as the panel shows them: new numbers, staged titles and visibility.</summary>
@@ -420,6 +446,7 @@ public sealed class StudioViewModel : ObservableObject
         _baseVersi.Clear();
         Recompute();
         Status = "Changes discarded";
+        if (_otherDocumentActive) _ = SafeLoadAsync();
     }
 
     private string StatusFromOutcome() => Outcome.Errors.Count > 0 ? string.Join("; ", Outcome.Errors) : "";

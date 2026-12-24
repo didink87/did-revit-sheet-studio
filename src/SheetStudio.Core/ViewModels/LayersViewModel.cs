@@ -289,6 +289,7 @@ public sealed class LayersViewModel : ObservableObject
                 vm.IsNew = _studio.NewSheetIds.Contains(r.Key);
                 vm.Thumbnail = _thumbs.GetValueOrDefault(r.Key);
             }
+            else vm.InSheetList = r.InSheetList;
             vm.IsSelected = Selection.IsSelected(r);
             desired.Add(vm);
         }

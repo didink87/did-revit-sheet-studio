@@ -21,7 +21,7 @@ public static class ApplyExecutor
     {
         var skipped = new List<(string, string)>();
         if (plan.DocumentKey != SnapshotReader.DocumentKey(doc))
-            return new ApplyReport(0, [("", "The active document differs from the one the panel read; nothing was applied. Press ⟳ and try again.")]);
+            return new ApplyReport(0, [("", "The active document differs from the one the panel read; nothing was applied. Return to that document and apply again.")]) { Aborted = true };
 
         var sheets = new Dictionary<string, ViewSheet>();
         foreach (var (uid, versi) in plan.ExpectedVersi)
@@ -40,7 +40,7 @@ public static class ApplyExecutor
         ApplyReport Abort(string why)
         {
             if (group.GetStatus() == TransactionStatus.Started) group.RollBack();
-            return new ApplyReport(0, skipped.Concat(plan.ExpectedVersi.Keys.Where(sheets.ContainsKey).Select(id => (id, why))).ToList());
+            return new ApplyReport(0, skipped.Concat(plan.ExpectedVersi.Keys.Where(sheets.ContainsKey).Select(id => (id, why))).ToList()) { Aborted = true };
         }
 
         // 1. deletions first (they free their numbers), then temporary numbers

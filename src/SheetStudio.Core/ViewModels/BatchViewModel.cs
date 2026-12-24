@@ -185,10 +185,24 @@ public sealed class BatchViewModel : ObservableObject
     private void Replace(IEnumerable<BatchRow> rows)
     {
         Rows.Clear();
-        foreach (var r in rows) Rows.Add(new BatchRowItem(r));
+        foreach (var r in rows)
+        {
+            var item = new BatchRowItem(r);
+            item.PropertyChanged += OnRowEdited;
+            Rows.Add(item);
+        }
         _plan = [];
         Raise(nameof(Summary));
         RaiseCommands();
+    }
+
+    /// <summary>A previewed plan must follow later edits, or Run would create the old values.</summary>
+    private void OnRowEdited(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (_plan.Count == 0 || _isRunning) return;
+        if (e.PropertyName is nameof(BatchRowItem.Status) or nameof(BatchRowItem.PlannedNumber)
+            or nameof(BatchRowItem.PlannedTitle) or nameof(BatchRowItem.Pesan)) return;
+        Preview();
     }
 
     private void RaiseCommands()

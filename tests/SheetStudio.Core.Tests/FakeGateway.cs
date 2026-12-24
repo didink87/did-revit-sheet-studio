@@ -25,6 +25,8 @@ internal sealed class FakeGateway : IStudioGateway
     public string DocumentId { get; set; } = "";
     public HashSet<string> OpenKeys { get; set; } = [];
     public string? ApplyError { get; set; }
+    public ApplyReport? ApplyResult { get; set; }
+    public CreateReport? CreateResult { get; set; }
 
     public async Task<StudioSnapshot> LoadAsync()
     {
@@ -39,6 +41,7 @@ internal sealed class FakeGateway : IStudioGateway
     public Task<ApplyReport> ApplyAsync(ApplyPlan plan)
     {
         if (ApplyError is not null) return Task.FromException<ApplyReport>(new Exception(ApplyError));
+        if (ApplyResult is not null) return Task.FromResult(ApplyResult);
         Applied.Add(plan);
         State = plan.NewState;
         return Task.FromResult(new ApplyReport(plan.Renumber.Count + plan.Edits.Count + plan.Deletes.Count, []));
@@ -48,6 +51,7 @@ internal sealed class FakeGateway : IStudioGateway
     {
         Created.Add(reqs);
         if (CreateError is not null) throw new InvalidOperationException(CreateError);
+        if (CreateResult is not null) return CreateResult;
         if (CreateGate is not null)
         {
             progress.Report((0, reqs.Count, reqs[0].Name.Title));

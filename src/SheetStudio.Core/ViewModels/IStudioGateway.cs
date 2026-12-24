@@ -33,7 +33,11 @@ public sealed record ApplyPlan(
     IReadOnlyDictionary<string, string> ExpectedVersi,
     ProjectState NewState);
 
-public sealed record ApplyReport(int Applied, IReadOnlyList<(string UniqueId, string Pesan)> Skipped);
+public sealed record ApplyReport(int Applied, IReadOnlyList<(string UniqueId, string Pesan)> Skipped)
+{
+    /// <summary>Nothing reached the model; the panel keeps its staged changes.</summary>
+    public bool Aborted { get; init; }
+}
 
 public enum DuplicateMode { LembarSaja, DenganView, DenganViewDetailing }
 

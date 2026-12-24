@@ -214,6 +214,25 @@ public sealed record ChangeSet(ProjectState State, IReadOnlyDictionary<string, S
         return new OpResult(this with { Changes = changes }, null);
     }
 
+    /// <summary>Drops staged values that equal the model, so only real differences count as pending.</summary>
+    public ChangeSet WithoutNoOps(IReadOnlyList<SheetSnapshot> sheets)
+    {
+        var byId = sheets.ToDictionary(s => s.UniqueId);
+        var changes = new Dictionary<string, SheetChange>();
+        foreach (var (id, c) in Changes)
+        {
+            var next = byId.TryGetValue(id, out var s) ? c.Without(s) : c;
+            if (!next.IsEmpty) changes[id] = next;
+        }
+        return this with { Changes = changes };
+    }
+
+    /// <summary>Same staged content, whatever the dictionary instances.</summary>
+    public bool SameAs(ChangeSet other) =>
+        ReferenceEquals(State, other.State) && Touched.SetEquals(other.Touched) && Relocked.SetEquals(other.Relocked) &&
+        NormalizeAll == other.NormalizeAll && DisciplineOrderChanged == other.DisciplineOrderChanged &&
+        Changes.Count == other.Changes.Count && Changes.All(kv => other.Changes.TryGetValue(kv.Key, out var o) && kv.Value.SameAs(o));
+
     /// <summary>All sheet ids in panel order.</summary>
     public List<string> PanelOrder(IReadOnlyList<SheetSnapshot> sheets, NamingProfile p) =>
         LayerListBuilder.OrderedSheets(EffectiveSheets(sheets, p), State, p).Select(s => s.UniqueId).ToList();
