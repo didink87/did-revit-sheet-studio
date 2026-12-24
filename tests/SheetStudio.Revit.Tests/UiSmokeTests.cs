@@ -32,6 +32,8 @@ public class UiSmokeTests
         public Task<CreateReport> DuplicateAsync(IReadOnlyList<string> ids, DuplicateMode mode) => Task.FromResult(new CreateReport([], false));
         public Task OpenSheetAsync(string uniqueId) => Task.CompletedTask;
         public Task<byte[]?> ThumbnailAsync(string uniqueId) => Task.FromResult<byte[]?>(null);
+        public Task WritePagesAsync(string documentKey, IReadOnlyDictionary<string, string> pages) => Task.CompletedTask;
+        public Task<string> SetUpPagesAsync() => Task.FromResult("params.txt");
         public Task SaveAsync(Prefs? prefs, ProjectState? state, bool userLevel) => Task.CompletedTask;
     }
 

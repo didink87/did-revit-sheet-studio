@@ -5,6 +5,7 @@ using SheetStudio.Core.Layers;
 using SheetStudio.Core.Model;
 using SheetStudio.Core.Naming;
 using SheetStudio.Core.Numbering;
+using SheetStudio.Core.Pages;
 using SheetStudio.Core.Preferences;
 using SheetStudio.Core.Profiles;
 
@@ -31,7 +32,8 @@ public sealed class StudioViewModel : ObservableObject
         Inspector = new InspectorViewModel(this);
         Undo = new RelayCommand(() => Restore(_undo.Undo()), () => _undo.CanUndo);
         Redo = new RelayCommand(() => Restore(_undo.Redo()), () => _undo.CanRedo);
-        Apply = new AsyncRelayCommand(() => ApplyAsync(), () => !Current.IsEmpty && !_busy && !HasBlockingErrors, ReportError);
+        Apply = new AsyncRelayCommand(() => ApplyAsync(), () => PendingCount > 0 && !_busy && !HasBlockingErrors, ReportError);
+        SetUpPages = new AsyncRelayCommand(SetUpPagesAsync, () => !Snapshot.PagesReady && Snapshot.DocumentKey.Length > 0, ReportError);
         Discard = new RelayCommand(DiscardAll, () => !Current.IsEmpty);
         Refresh = new AsyncRelayCommand(SafeLoadAsync, null, ReportError);
         NewSheet = new RelayCommand(() => CreateRequested?.Invoke(NewCreateSheet()));
@@ -66,6 +68,7 @@ public sealed class StudioViewModel : ObservableObject
     public ICommand NewSheet { get; }
     public ICommand Batch { get; }
     public ICommand OpenPreferences { get; }
+    public ICommand SetUpPages { get; }
 
     /// <summary>"Rapikan semua nomor": renumber every group from the panel order, not only touched groups.</summary>
     public ICommand NormalizeNumbers { get; }
@@ -74,10 +77,60 @@ public sealed class StudioViewModel : ObservableObject
     public event Action<BatchViewModel>? BatchRequested;
     public event Action<PreferencesViewModel>? PreferencesRequested;
 
+    /// <summary>The page parameter was added; carries the shared parameter file the user picks in the family editor.</summary>
+    public event Action<string>? PageSetupDone;
+
     /// <summary>Shown before Apply when the preference asks for confirmation; false cancels.</summary>
     public Func<ApplyPlan, Task<bool>>? ConfirmApply { get; set; }
 
-    public int PendingCount => Current.PendingCount;
+    /// <summary>Staged edits, plus one when page texts on sheets are out of date.</summary>
+    public int PendingCount => Current.PendingCount + (PageUpdates.Count > 0 ? 1 : 0);
+
+    public PageMap Pages { get; private set; } = PageMap.Empty;
+
+    /// <summary>Sheet id to the page text it should carry, for sheets where it differs.</summary>
+    public IReadOnlyDictionary<string, string> PageUpdates { get; private set; } = new Dictionary<string, string>();
+
+    public bool PagesReady => Snapshot.PagesReady;
+
+    /// <summary>Counter at the top of the pane.</summary>
+    public string PageStatus
+    {
+        get
+        {
+            var ids = Layers.SelectedSheetIds();
+            if (ids.Count == 0) return Pages.Total == 1 ? "1 page" : $"{Pages.Total} pages";
+            if (ids.Count > 1) return $"{ids.Count(Pages.PageOf.ContainsKey)} of {Pages.Total} selected";
+            if (Pages.PageOf.TryGetValue(ids[0], out var page)) return $"Page {page} of {Pages.Total}";
+            return IsDeleted(ids[0]) ? "Not counted (marked for deletion)" : "Not counted (hidden from sheet list)";
+        }
+    }
+
+    internal void RaisePageStatus() => Raise(nameof(PageStatus));
+
+    private bool IsDeleted(string id) => Current.Changes.TryGetValue(id, out var c) && c.Delete;
+
+    private void ComputePages()
+    {
+        var ordered = LayerListBuilder.OrderedSheets(DisplaySheets(), Current.State, Profile);
+        Pages = PageNumbers.Compute(ordered, IsDeleted);
+        var updates = new Dictionary<string, string>();
+        if (Snapshot.PagesReady)
+            foreach (var s in ordered.Where(s => s.Editable && !IsDeleted(s.UniqueId)))
+            {
+                var text = Pages.PageOf.TryGetValue(s.UniqueId, out var page) ? PageNumbers.Format(Snapshot.Prefs.PageFormat, page, Pages.Total) : "";
+                if (text != s.PageText) updates[s.UniqueId] = text;
+            }
+        PageUpdates = updates;
+    }
+
+    private async Task SetUpPagesAsync()
+    {
+        var file = await _gateway.SetUpPagesAsync();
+        await ReloadAsync(ReloadReason.Segarkan);
+        Status = "Page numbers are ready; press APPLY to write them";
+        PageSetupDone?.Invoke(file);
+    }
     public string PendingText => PendingCount == 1 ? "1 pending change" : $"{PendingCount} pending changes";
 
     /// <summary>Sequencer errors (full range, taken manual number) or a title Revit would reject: Apply stays disabled.</summary>
@@ -175,7 +228,7 @@ public sealed class StudioViewModel : ObservableObject
 
     public async Task<bool> ApplyAsync()
     {
-        if (Current.IsEmpty || _busy) return false;
+        if (PendingCount == 0 || _busy) return false;
         var plan = BuildPlan();
         if (Snapshot.Prefs.KonfirmasiTerapkan && ConfirmApply is not null && !await ConfirmApply(plan))
         {
@@ -193,9 +246,11 @@ public sealed class StudioViewModel : ObservableObject
                 return false;
             }
             await LoadAsync();
+            var pages = report.PagesWritten == 0 ? "" : $"page numbers updated on {report.PagesWritten} sheet{(report.PagesWritten == 1 ? "" : "s")}";
+            var applied = $"{report.Applied} change{(report.Applied == 1 ? "" : "s")} applied" + (pages.Length > 0 ? ", " + pages : "");
             Status = report.Skipped.Count == 0
-                ? $"{report.Applied} change{(report.Applied == 1 ? "" : "s")} applied"
-                : $"{report.Applied} applied, {report.Skipped.Count} skipped: " + string.Join("; ", report.Skipped.Select(s => s.Pesan).Distinct());
+                ? applied
+                : $"{applied}, {report.Skipped.Count} skipped: " + string.Join("; ", report.Skipped.Select(s => s.Pesan).Distinct());
             return true;
         }
         finally { _busy = false; }
@@ -224,7 +279,7 @@ public sealed class StudioViewModel : ObservableObject
             OrderPerGroup = order,
             Locked = Current.State.Locked.Where(id => !deleteSet.Contains(id)).ToHashSet(),
         };
-        return new ApplyPlan(Snapshot.DocumentKey, renumber, edits, deletes, expected, state);
+        return new ApplyPlan(Snapshot.DocumentKey, renumber, edits, deletes, expected, state) { Pages = PageUpdates };
     }
 
     public Task OnModelChangedAsync() => ReloadAsync(ReloadReason.ModelBerubah);
@@ -379,8 +434,15 @@ public sealed class StudioViewModel : ObservableObject
     {
         foreach (var r in report.Rows) if (r.UniqueId is not null) NewSheetIds.Add(r.UniqueId);
         var ok = report.Rows.Count(r => r.Ok);
-        await ReloadAsync(ReloadReason.SetelahBuat, report.Dibatalkan ? "Creation cancelled; model restored" : $"{ok} sheet{(ok == 1 ? "" : "s")} created" +
-            (report.Rows.Count > ok ? $", {report.Rows.Count - ok} failed: " + string.Join("; ", report.Rows.Where(r => !r.Ok).Select(r => r.Pesan).Distinct().Take(3)) : ""));
+        var status = report.Dibatalkan ? "Creation cancelled; model restored" : $"{ok} sheet{(ok == 1 ? "" : "s")} created" +
+            (report.Rows.Count > ok ? $", {report.Rows.Count - ok} failed: " + string.Join("; ", report.Rows.Where(r => !r.Ok).Select(r => r.Pesan).Distinct().Take(3)) : "");
+        await ReloadAsync(ReloadReason.SetelahBuat, status);
+        // With other edits staged the panel order is not in the model yet, so page texts wait for APPLY.
+        if (Current.IsEmpty && PageUpdates.Count > 0)
+        {
+            await _gateway.WritePagesAsync(Snapshot.DocumentKey, PageUpdates);
+            await ReloadAsync(ReloadReason.SetelahBuat, status);
+        }
         Layers.Reveal(report.Rows.Where(r => r.Ok && r.UniqueId is not null).Select(r => r.UniqueId!).ToList());
     }
 
@@ -424,11 +486,12 @@ public sealed class StudioViewModel : ObservableObject
         _display = ComputeDisplay();
         HasBlockingErrors = Outcome.Errors.Count > 0 ||
             DisplaySheets().Any(s => Current.Changes.ContainsKey(s.UniqueId) && TitleRules.Check(s.Title, Profile).Severity == Severity.Galat);
+        ComputePages();
         Layers.Rebuild();
         Inspector.Refresh();
-        Raise(nameof(PendingCount), nameof(PendingText), nameof(Current), nameof(Outcome), nameof(HasBlockingErrors));
+        Raise(nameof(PageStatus), nameof(PageUpdates), nameof(PagesReady), nameof(PendingCount), nameof(PendingText), nameof(Current), nameof(Outcome), nameof(HasBlockingErrors));
         foreach (var c in new[] { Undo, Redo, Discard }.OfType<RelayCommand>()) c.RaiseCanExecuteChanged();
-        (Apply as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+        foreach (var c in new[] { Apply, SetUpPages }.OfType<AsyncRelayCommand>()) c.RaiseCanExecuteChanged();
     }
 
     private void Restore(ChangeSet? state)

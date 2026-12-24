@@ -1,10 +1,13 @@
 using System.Windows.Input;
 using SheetStudio.Core.Create;
 using SheetStudio.Core.Numbering;
+using SheetStudio.Core.Pages;
 using SheetStudio.Core.Preferences;
 using SheetStudio.Core.Profiles;
 
 namespace SheetStudio.Core.ViewModels;
+
+public sealed record PageFormatOption(PageFormat Value, string Example);
 
 public sealed class PreferencesViewModel : ObservableObject
 {
@@ -34,6 +37,9 @@ public sealed class PreferencesViewModel : ObservableObject
     public string TitleBlockA2 { get => _p.TitleBlockPerKertas[Kertas.A2]; set => SetTb(Kertas.A2, value); }
     public string TitleBlockA1 { get => _p.TitleBlockPerKertas[Kertas.A1]; set => SetTb(Kertas.A1, value); }
     public Kertas KertasDefault { get => _p.KertasDefault; set => Update(_p with { KertasDefault = value }); }
+    public IReadOnlyList<PageFormatOption> PageFormatOptions { get; } =
+        Enum.GetValues<PageFormat>().Select(f => new PageFormatOption(f, PageNumbers.Format(f, 12, 247))).ToList();
+    public PageFormat PageFormat { get => _p.PageFormat; set => Update(_p with { PageFormat = value }); }
     public bool Thumbnail { get => _p.Thumbnail; set => Update(_p with { Thumbnail = value }); }
     public bool KonfirmasiTerapkan { get => _p.KonfirmasiTerapkan; set => Update(_p with { KonfirmasiTerapkan = value }); }
     public bool BatchLewatiGagal { get => _p.BatchLewatiGagal; set => Update(_p with { BatchLewatiGagal = value }); }

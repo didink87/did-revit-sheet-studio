@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using SheetStudio.Core.Create;
 using SheetStudio.Core.Numbering;
+using SheetStudio.Core.Pages;
 
 namespace SheetStudio.Core.Preferences;
 
@@ -20,6 +21,8 @@ public sealed record Prefs(
     public static Prefs Default { get; } = new("pupr", Strategy.Rentang, 1, 1,
         new Dictionary<Kertas, string> { [Kertas.A3] = "PUPR_KOP_A3", [Kertas.A2] = "PUPR_KOP_A2", [Kertas.A1] = "PUPR_KOP_A1" },
         Kertas.A3, false, true, true);
+
+    public PageFormat PageFormat { get; init; } = PageFormat.Garis;
 
     public NumberingOptions Numbering => new(Strategy, Mulai, Langkah);
 }

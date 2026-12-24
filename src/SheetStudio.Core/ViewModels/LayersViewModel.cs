@@ -319,6 +319,7 @@ public sealed class LayersViewModel : ObservableObject
     {
         foreach (var r in Rows) r.IsSelected = Selection.IsSelected(r.Row);
         _studio.Inspector.Refresh();
+        _studio.RaisePageStatus();
         foreach (var c in new[] { BeginRename, ToggleLockSelected, ToggleEyeSelected }.OfType<RelayCommand>()) c.RaiseCanExecuteChanged();
         (OpenSelected as AsyncRelayCommand)?.RaiseCanExecuteChanged();
     }

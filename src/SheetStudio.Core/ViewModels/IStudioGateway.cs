@@ -21,6 +21,9 @@ public sealed record StudioSnapshot(
     /// <summary>Stable identity of the document (survives Save As, unlike <see cref="DocumentKey"/>); empty when unknown.</summary>
     public string DocumentId { get; init; } = "";
 
+    /// <summary>The page parameter is bound to sheets in this project; until then no page text is written.</summary>
+    public bool PagesReady { get; init; }
+
     /// <summary>Keys of every document currently open; a Save As is only adopted when the old key is no longer among them.</summary>
     public IReadOnlySet<string> OpenDocumentKeys { get; init; } = new HashSet<string>();
 }
@@ -31,12 +34,18 @@ public sealed record ApplyPlan(
     IReadOnlyList<SheetChange> Edits,
     IReadOnlyList<string> Deletes,
     IReadOnlyDictionary<string, string> ExpectedVersi,
-    ProjectState NewState);
+    ProjectState NewState)
+{
+    /// <summary>Page text to write per sheet id; only sheets whose text differs.</summary>
+    public IReadOnlyDictionary<string, string> Pages { get; init; } = new Dictionary<string, string>();
+}
 
 public sealed record ApplyReport(int Applied, IReadOnlyList<(string UniqueId, string Pesan)> Skipped)
 {
     /// <summary>Nothing reached the model; the panel keeps its staged changes.</summary>
     public bool Aborted { get; init; }
+
+    public int PagesWritten { get; init; }
 }
 
 public enum DuplicateMode { LembarSaja, DenganView, DenganViewDetailing }
@@ -55,5 +64,9 @@ public interface IStudioGateway
     Task OpenSheetAsync(string uniqueId);
     Task<byte[]?> ThumbnailAsync(string uniqueId);
     Task SaveAsync(Prefs? prefs, ProjectState? state, bool userLevel);
+    Task WritePagesAsync(string documentKey, IReadOnlyDictionary<string, string> pages);
+
+    /// <summary>Binds the page parameter to sheets and returns the shared parameter file for the family editor.</summary>
+    Task<string> SetUpPagesAsync();
     event Action? ModelChanged;
 }

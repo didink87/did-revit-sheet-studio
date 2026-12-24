@@ -25,6 +25,8 @@ internal sealed class FakeGateway : IStudioGateway
     public string DocumentId { get; set; } = "";
     public HashSet<string> OpenKeys { get; set; } = [];
     public string? ApplyError { get; set; }
+    public bool PagesReady { get; set; }
+    public int PageWrites { get; private set; }
     public ApplyReport? ApplyResult { get; set; }
     public CreateReport? CreateResult { get; set; }
 
@@ -35,7 +37,7 @@ internal sealed class FakeGateway : IStudioGateway
         if (LoadGate is not null) await LoadGate.Task;
         return new StudioSnapshot(DocumentKey, Sheets.ToList(), State, Prefs, [("Lantai 1", 0), ("Lantai 2", 4), ("Lantai 3", 8)],
             ["PUPR_KOP_A3", "PUPR_KOP_A2"], [new ViewInfo("v1", "DENAH LANTAI 1", "Denah", false), new ViewInfo("v2", "TAMPAK", "Tampak", true)])
-            { DocumentId = DocumentId, OpenDocumentKeys = OpenKeys };
+            { DocumentId = DocumentId, OpenDocumentKeys = OpenKeys, PagesReady = PagesReady };
     }
 
     public Task<ApplyReport> ApplyAsync(ApplyPlan plan)
@@ -44,7 +46,24 @@ internal sealed class FakeGateway : IStudioGateway
         if (ApplyResult is not null) return Task.FromResult(ApplyResult);
         Applied.Add(plan);
         State = plan.NewState;
-        return Task.FromResult(new ApplyReport(plan.Renumber.Count + plan.Edits.Count + plan.Deletes.Count, []));
+        SetPages(plan.Pages);
+        return Task.FromResult(new ApplyReport(plan.Renumber.Count + plan.Edits.Count + plan.Deletes.Count, []) { PagesWritten = plan.Pages.Count });
+    }
+
+    private void SetPages(IReadOnlyDictionary<string, string> pages) =>
+        Sheets = Sheets.Select(s => pages.TryGetValue(s.UniqueId, out var t) ? s with { PageText = t } : s).ToList();
+
+    public Task WritePagesAsync(string documentKey, IReadOnlyDictionary<string, string> pages)
+    {
+        PageWrites++;
+        SetPages(pages);
+        return Task.CompletedTask;
+    }
+
+    public Task<string> SetUpPagesAsync()
+    {
+        PagesReady = true;
+        return Task.FromResult("params.txt");
     }
 
     public async Task<CreateReport> CreateAsync(IReadOnlyList<CreateRequest> reqs, IProgress<(int Done, int Total, string Title)> progress, CancellationToken ct)
